@@ -21,6 +21,7 @@ require_file LICENSE
 require_file THIRD_PARTY_NOTICES.md
 require_file registry/LICENSE
 require_file registry/README.md
+require_file registry/MIGRATION.md
 require_file registry/docs/SAFE_GUARD.md
 require_file registry/docs/PROTOCOL_GUARD.md
 for contract in CredibleRegistry CredibleBlockGuard CredibleProxy CredibleSafeGuard AssertionAdapter; do
