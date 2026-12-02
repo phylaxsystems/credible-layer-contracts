@@ -2,7 +2,7 @@
   "name": "@phylax-systems/credible-layer-contracts",
   "description": "Smart contracts for the Credible Layer protocol",
   "version": "0.4.0",
-  "license": "",
+  "license": "BUSL-1.1",
   "author": {
     "name": "Phylax Systems",
     "url": "https://phylax.systems"
@@ -11,16 +11,24 @@
     "artifacts",
     "src",
     "CHANGELOG.md",
-    "README.md"
+    "README.md",
+    "registry/src",
+    "registry/README.md",
+    "registry/LICENSE",
+    "registry/docs",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "prepare": "./shell/create_artifacts.sh",
-    "test": "forge test && python3 test/shell/test_deploy_wizard.py",
+    "test": "forge test && forge test --root registry && python3 test/shell/test_deploy_wizard.py",
     "test:deploy-wizard": "python3 test/shell/test_deploy_wizard.py",
-    "build": "forge build",
+    "build": "forge build && forge build --root registry",
     "deploy:wizard": "./shell/deploy_wizard.sh",
-    "format": "forge fmt",
-    "clean": "forge clean"
+    "format": "forge fmt && forge fmt --root registry",
+    "clean": "forge clean && forge clean --root registry",
+    "test:registry": "forge test --root registry",
+    "format:check": "forge fmt --check && forge fmt --root registry --check"
   },
   "repository": {
     "type": "git",

@@ -1,9 +1,16 @@
-cache/
-out/
-lib/
+**/cache/
+**/out/
+**/lib/
+**/node_modules/
+**/target/
+**/.env
+**/.env.*
+**/broadcast/
+**/safe-guard-output/
+artifacts/
+*.tgz
 
-
-# These are omitted on purpose since the submodules need to be initialized
-#.git/
-
-#.gitignore
+# Git metadata is required to initialize the pinned public submodules during build.
+# Never copy checkout credentials or cached submodule repositories into image layers.
+.git/config
+.git/modules/

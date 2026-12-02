@@ -23,6 +23,10 @@ jobs:
         uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.7.1
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.18.1
       - name: Setup Rust
         run: |
           rustup toolchain install stable --profile minimal --component clippy,rustfmt --no-self-update
@@ -31,6 +35,8 @@ jobs:
         run: |
           ./shell/create_artifacts.sh
           git diff --exit-code -- bindings/rust/abi/IStateOracleV1.json bindings/rust/abi/IStateOracleV2.json
+          package_file=$(npm pack --ignore-scripts=true --json | jq -r '.[0].filename')
+          ./shell/check_package.sh "$package_file"
           cargo fmt --manifest-path bindings/rust/Cargo.toml -- --check
           cargo clippy --manifest-path bindings/rust/Cargo.toml --all-targets -- -D warnings -D clippy::pedantic
           cargo test --manifest-path bindings/rust/Cargo.toml
@@ -171,3 +177,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test deployment wizard
         run: python3 test/shell/test_deploy_wizard.py
+
+  docker-verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Build contracts utility image without publishing
+        run: docker build --tag credible-layer-contracts:ci .

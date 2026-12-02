@@ -62,6 +62,7 @@ jobs:
             echo "::error::npm pack did not create ${package_file}"
             exit 1
           fi
+          ./shell/check_package.sh "$package_file"
           echo "package_path=${package_file}" >> "$GITHUB_OUTPUT"
 
       - name: Upload verified npm package

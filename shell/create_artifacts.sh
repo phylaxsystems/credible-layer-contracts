@@ -40,6 +40,7 @@ cd "$ROOT_DIR"
 
 # Generate the artifacts with Forge
 forge build
+forge build --root registry
 
 # The latest versioned interface is the canonical consumer boundary used by the
 # Rust crate. Historical interfaces intentionally differ from the current
@@ -86,3 +87,13 @@ cp "${INTERFACES}/IStateOracleV1.json" "${RUST_BINDINGS_ABI}/IStateOracleV1.json
 echo "Synced IStateOracleV1 ABI to ${RUST_BINDINGS_ABI}/IStateOracleV1.json"
 cp "${INTERFACES}/IStateOracleV2.json" "${RUST_BINDINGS_ABI}/IStateOracleV2.json"
 echo "Synced IStateOracleV2 ABI to ${RUST_BINDINGS_ABI}/IStateOracleV2.json"
+
+# Registry contracts retain their own compiler configuration and dependency pins.
+REGISTRY_ARTIFACTS="${ARTIFACTS}/registry"
+mkdir -p "${REGISTRY_ARTIFACTS}" "${REGISTRY_ARTIFACTS}/interfaces"
+for contract in CredibleRegistry CredibleBlockGuard CredibleProxy CredibleSafeGuard AssertionAdapter; do
+  extract_abi "$ROOT_DIR/registry/out/${contract}.sol/${contract}.json" "${REGISTRY_ARTIFACTS}"
+done
+for interface in ICredibleRegistry IAssertionAdapter IInitialProtocolManager; do
+  extract_abi "$ROOT_DIR/registry/out/${interface}.sol/${interface}.json" "${REGISTRY_ARTIFACTS}/interfaces"
+done

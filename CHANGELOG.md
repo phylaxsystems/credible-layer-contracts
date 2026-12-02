@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Standardize first-party code and package metadata on BUSL-1.1; preserve third-party licenses.
+
+- Consolidate CredibleRegistry and its block guard, proxy, Safe guard, and assertion adapter under
+  `registry/`, preserving compiler settings, dependency pins, and public interfaces.
+- Add registry Foundry, Safe compatibility, PCL, and live Anvil checks to contracts CI.
+- Include registry sources, guides, license, and ABIs in the existing release package.
+
+
 ## 0.4.0
 
 ### Assertion resubmission

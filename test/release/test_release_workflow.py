@@ -165,7 +165,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertEqual(cargo_package["name"], "credible-layer-contracts")
         self.assertEqual(cargo_package["version"], package["version"])
         self.assertIs(cargo_package["publish"], False)
-        self.assertEqual(cargo_package["license"], "MIT OR Apache-2.0")
+        self.assertEqual(cargo_package["license"], "BUSL-1.1")
 
     def test_ci_enforces_cargo_msrv(self):
         workflow = (ROOT / ".github" / "workflows" / "solidity-test.yml").read_text()

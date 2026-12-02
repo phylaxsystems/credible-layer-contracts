@@ -23,6 +23,15 @@ This repository contains the core smart contracts for the Credible Layer protoco
 
 The project is built with Foundry. `package.json` exists mostly as a thin wrapper for Foundry commands and npm publishing.
 
+## Registry project
+
+`registry/` is the migrated Credible Registry Foundry project. Its Solidity 0.8.20 ceiling,
+Safe compatibility units (including Solidity 0.7.6), optimizer settings, and dependency pins
+are independent of the StateOracle project. Keep its sources, tests, deployment scripts,
+PCL fixtures, and guides together. Run `forge test --root registry` and
+`forge fmt --root registry` when changing it. The root npm build/test/format commands cover
+both projects; `shell/create_artifacts.sh` generates both ABI packages.
+
 ## Primary Tooling
 
 - Language: Solidity `^0.8.28`
@@ -281,13 +290,9 @@ If a task involves non-ownable adopters, the likely solution is a new verifier, 
 
 ### SPDX and style consistency
 
-This repo already mixes SPDX identifiers across file families:
-
-- core protocol files are commonly `CC0-1.0`,
-- some verifier files are `MIT`,
-- `Batch.sol` is `GPL-3.0-or-later`.
-
-Keep the existing SPDX choice per file family unless the task explicitly requires harmonization.
+First-party code uses `BUSL-1.1`. Preserve the upstream GPL identifiers in `src/Batch.sol`
+and `src/interfaces/IBatch.sol`, and AGPL in `script/ICreateX.sol`. Never relicense vendored
+dependencies; see `THIRD_PARTY_NOTICES.md`.
 
 ## Collaboration Rules For Agents
 

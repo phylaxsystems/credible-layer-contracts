@@ -1,6 +1,72 @@
-# Credible Layer Contracts
+<div align="center">
 
-Smart contracts for the Credible Layer protocol, built with Foundry.
+<img src="https://phylax.systems/apple-touch-icon.png" alt="Phylax" width="76" height="76" />
+
+<h1>Credible Layer Contracts</h1>
+
+<p><b>Assertion coordination. Credible block marking. On-chain enforcement.</b></p>
+
+<p>
+  <a href="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/solidity-test.yml"><img src="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/solidity-test.yml/badge.svg" alt="Core CI" /></a>
+  <a href="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/registry-test.yml"><img src="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/registry-test.yml/badge.svg" alt="Registry CI" /></a>
+</p>
+
+<p><a href="https://docs.phylax.systems"><b>Documentation</b></a> &nbsp;·&nbsp;
+<a href="registry/README.md"><b>Registry &amp; integrations</b></a> &nbsp;·&nbsp;
+<a href="CONTRIBUTING.md"><b>Contributing</b></a></p>
+
+</div>
+
+---
+
+Smart contracts for the Credible Layer protocol, built with Foundry. StateOracle coordinates
+assertions; the Credible Registry records builder-marked blocks and supplies application guards.
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `src/`, `test/`, `script/` | StateOracle, verification modules, and deployment tooling |
+| [`registry/`](registry/README.md) | CredibleRegistry, block guard, proxy, Safe guard, and assertion adapter |
+| [`registry/docs/`](registry/docs) | Registry integration and operational guides |
+| [`registry/examples/`](registry/examples) | Runnable protocol guard examples |
+| [`bindings/rust/`](bindings/rust) | Versioned StateOracle bindings |
+| `shell/` | Artifact generation, compatibility checks, and deployment helpers |
+
+The registry is a separate Foundry project to preserve its Solidity 0.8.20 compiler ceiling,
+Safe 1.3–1.5 compatibility builds, and exact dependency revisions. The root project uses Solidity
+0.8.36. Existing StateOracle imports and release artifact paths stay stable.
+
+## Quick start
+
+```sh
+git clone --recurse-submodules https://github.com/phylaxsystems/credible-layer-contracts.git
+cd credible-layer-contracts
+# Install Foundry v1.7.1, then:
+npm run build
+npm test
+npm run format:check
+```
+
+These npm scripts are command wrappers; no npm dependencies need installing. To work on one
+project, run `forge test` at the root or `forge test --root registry`. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the full check matrix and PCL setup.
+
+## Release contents
+
+`npm run prepare` builds both projects. Existing ABI paths are preserved, with registry ABIs
+added under `artifacts/registry/` and registry interfaces under `artifacts/registry/interfaces/`.
+The npm package also includes `registry/src/`, its integration guides, and its license.
+GitHub releases use the same generated ABI files. The contracts utility image builds both projects.
+Tags retain the repository's existing release versioning; this migration does not deploy contracts.
+
+## Licensing
+
+First-party code and documentation are licensed under [BUSL-1.1](LICENSE), including the
+[registry](registry/LICENSE) and Rust bindings. The existing registry terms are retained:
+production use is granted to customers under active contract, with a change date of
+2030-08-07 and MIT as the change license. This is source-available software.
+Third-party code retains its upstream license; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Overview
 
@@ -182,14 +248,14 @@ without installing Foundry.
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/phylax/credible-layer-contracts
+git clone --recurse-submodules https://github.com/phylaxsystems/credible-layer-contracts.git
 cd credible-layer-contracts
 ```
 
 2. Install dependencies:
 
 ```bash
-forge install
+git submodule update --init --recursive
 ```
 
 ### CreateX
