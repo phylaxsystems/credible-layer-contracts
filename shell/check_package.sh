@@ -19,17 +19,22 @@ require_file artifacts/interfaces/IStateOracleV1.json
 require_file artifacts/interfaces/IStateOracleV2.json
 require_file LICENSE
 require_file THIRD_PARTY_NOTICES.md
-require_file docs/REGISTRY.md
+require_file docs/ethereum/REGISTRY.md
 require_file docs/REGISTRY_MIGRATION.md
-require_file docs/SAFE_GUARD.md
-require_file docs/PROTOCOL_GUARD.md
+require_file docs/ethereum/SAFE_GUARD.md
+require_file docs/ethereum/PROTOCOL_GUARD.md
+require_file src/ethereum/CredibleRegistry.sol
+require_file src/ethereum/interfaces/ICredibleRegistry.sol
+require_file src/ethereum/integrations/interfaces/IAssertionAdapter.sol
+require_file src/interfaces/IInitialProtocolManager.sol
+for contract in CredibleBlockGuard CredibleProxy CredibleSafeGuard AssertionAdapter; do
+  require_file "src/ethereum/integrations/${contract}.sol"
+done
 for contract in CredibleRegistry CredibleBlockGuard CredibleProxy CredibleSafeGuard AssertionAdapter; do
-  require_file "src/${contract}.sol"
   require_file "artifacts/registry/${contract}.json"
   tar -xOzf "$1" "package/artifacts/registry/${contract}.json" | jq -e 'type == "array" and length > 0' >/dev/null
 done
 for interface in ICredibleRegistry IAssertionAdapter IInitialProtocolManager; do
-  require_file "src/interfaces/${interface}.sol"
   require_file "artifacts/registry/interfaces/${interface}.json"
 done
 if grep -Eq '^package/(registry/)?(lib|cache|out|broadcast|safe-guard-output)/|/\.env($|\.)' <<< "$entries"; then

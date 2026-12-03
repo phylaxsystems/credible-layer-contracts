@@ -6,8 +6,11 @@ public dependency commits with `git submodule update --init --recursive`.
 
 ## Project layout
 
-All contracts share `src/`, `src/interfaces/`, `test/`, `script/`, `lib/`, and one root
-`foundry.toml`. Run every first-party build, test, deployment, and example from the root.
+All contracts share one root `foundry.toml` and `lib/`. Ethereum contracts live in
+`src/ethereum/`, with registry consumers in `src/ethereum/integrations/` and interfaces
+scoped to each module. Tests, scripts, examples, and integration guides mirror the
+Ethereum boundary. Existing StateOracle paths and shared interfaces stay unchanged.
+Run every first-party build, test, deployment, and example from the root.
 Compilation restrictions retain StateOracle's 0.8.36 settings and the registry's optimized
 0.8.20 ceiling, including Safe's 0.7.6 handler. Two explicitly named OpenZeppelin versions
 preserve the existing production dependencies; forge-std retains the existing root pin.
@@ -21,7 +24,7 @@ preserve the existing production dependencies; forge-std retains the existing ro
 | Format Solidity | `npm run format` |
 | Check formatting | `npm run format:check` |
 | Integration CI fuzz/invariants | `FOUNDRY_PROFILE=ci forge test` |
-| Safe compatibility | `FOUNDRY_PROFILE=safe-guard forge test --match-path 'test/integration/CredibleSafeGuard*.t.sol'` |
+| Safe compatibility | `FOUNDRY_PROFILE=safe-guard forge test --match-path 'test/ethereum/integrations/safe/CredibleSafeGuard*.t.sol'` |
 | Release configuration | `python3 test/release/test_release_workflow.py` |
 | Generate both ABI packages | `npm run prepare` |
 | Verify npm package contents | `npm pack --dry-run --ignore-scripts` |
@@ -29,9 +32,9 @@ preserve the existing production dependencies; forge-std retains the existing ro
 For the protocol guard harness, run these from the repository root:
 
 ```sh
-bash examples/protocol-guard/test/test-script-arguments.sh
-bash examples/protocol-guard/script/test-protocol-guard.sh
-bash examples/protocol-guard/test/test-string-state.sh
+bash examples/ethereum/protocol-guard/test/test-script-arguments.sh
+bash examples/ethereum/protocol-guard/script/test-protocol-guard.sh
+bash examples/ethereum/protocol-guard/test/test-string-state.sh
 ```
 
 PCL checks require PCL **2.0.1**. The upstream Safe signing suites retain **1.5.1** because

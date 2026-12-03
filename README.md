@@ -12,7 +12,7 @@
 </p>
 
 <p><a href="https://docs.phylax.systems"><b>Documentation</b></a> &nbsp;·&nbsp;
-<a href="docs/REGISTRY.md"><b>Registry &amp; integrations</b></a> &nbsp;·&nbsp;
+<a href="docs/ethereum/REGISTRY.md"><b>Registry &amp; integrations</b></a> &nbsp;·&nbsp;
 <a href="CONTRIBUTING.md"><b>Contributing</b></a></p>
 
 </div>
@@ -26,11 +26,13 @@ assertions; the Credible Registry records builder-marked blocks and supplies app
 
 | Path | Purpose |
 | --- | --- |
-| `src/`, `src/interfaces/` | StateOracle, verification, CredibleRegistry, guards, proxy, and adapter |
-| `test/`, `script/` | Shared unit/integration tests and deployment scripts |
-| [`docs/`](docs) | Registry integration and operational guides |
-| [`examples/`](examples) | Runnable protocol guard examples |
-| `test-pcl/` | Credible cheatcode suites selected by root PCL profiles |
+| `src/`, `src/interfaces/`, `src/verification/` | Chain-independent StateOracle, verification, and shared interfaces |
+| `src/ethereum/`, `src/ethereum/interfaces/` | Ethereum builder registry and its interface |
+| `src/ethereum/integrations/` | Registry consumers: block guard, Safe guard, proxy, adapter, and module interfaces |
+| `test/`, `script/` | Tests and deployment scripts; Ethereum-specific files mirror the source under `ethereum/` |
+| [`docs/ethereum/`](docs/ethereum) | Registry integration and operational guides |
+| [`examples/ethereum/`](examples/ethereum) | Runnable protocol guard examples |
+| `test-pcl/ethereum/` | Credible cheatcode suites selected by root PCL profiles |
 | [`bindings/rust/`](bindings/rust) | Versioned StateOracle bindings |
 | `shell/` | Artifact generation, compatibility checks, and deployment helpers |
 

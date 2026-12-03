@@ -7,15 +7,21 @@ public dependency commits were imported; private repository history was not copi
 ## Consumers
 
 - Use `phylaxsystems/credible-layer-contracts` as the repository dependency.
-- Change `credible-registry/src/<contract>.sol` to `credible-layer-contracts/src/<contract>.sol`.
-- Registry interfaces now live under `credible-layer-contracts/src/interfaces/`:
-  `ICredibleRegistry.sol`, `IAssertionAdapter.sol`, and `IInitialProtocolManager.sol`.
+- Import `CredibleRegistry.sol` from `credible-layer-contracts/src/ethereum/`.
+- Import `CredibleBlockGuard.sol`, `CredibleSafeGuard.sol`, `CredibleProxy.sol`, and
+  `AssertionAdapter.sol` from `credible-layer-contracts/src/ethereum/integrations/`.
+- Import `ICredibleRegistry.sol` from `credible-layer-contracts/src/ethereum/interfaces/`
+  and `IAssertionAdapter.sol` from `credible-layer-contracts/src/ethereum/integrations/interfaces/`.
+  The chain-independent `IInitialProtocolManager.sol` lives in `credible-layer-contracts/src/interfaces/`.
 - With Foundry, use `credible-layer-contracts/=lib/credible-layer-contracts/` and import the
   new paths above. The old interface paths require updates; a prefix-only remapping is insufficient.
 - Run all builds, tests, deployments, and examples from the repository root.
 - Registry ABIs are published under `artifacts/registry/` in the shared npm package.
 - Existing deployed addresses, roles, storage slots, and public interfaces are unaffected.
-- Registry deployment entrypoints join StateOracle's existing entrypoints in `script/`.
+- Registry deployment entrypoints live in `script/ethereum/`; StateOracle's existing
+  entrypoints stay in `script/`. Environment variables and broadcast filenames are unchanged.
+- Ethereum tests live in `test/ethereum/` and `test-pcl/ethereum/`; integration guides and
+  runnable examples live in `docs/ethereum/` and `examples/ethereum/`.
 
 One `foundry.toml` preserves compiler and optimizer settings through compilation restrictions,
 including the Safe compatibility matrix and PCL profiles. Production dependency revisions are

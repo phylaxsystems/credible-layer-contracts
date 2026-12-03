@@ -25,16 +25,13 @@ The project is built with Foundry. `package.json` exists mostly as a thin wrappe
 
 ## Registry integration
 
-StateOracle and the Credible Registry share one Foundry project. Registry contracts live
-in `src/`, interfaces in `src/interfaces/`, deployment scripts in `script/`, and unit and
-Safe compatibility tests in `test/`. Run `forge build`, `forge test`, and `forge fmt` from
-the repository root. Integration guides are in `docs/` and examples in `examples/`.
+StateOracle and the Credible Registry share one Foundry project. Keep Ethereum-only contracts in `src/ethereum/` and registry consumers in `src/ethereum/integrations/`, with interfaces scoped to their module. Shared `IInitialProtocolManager` stays in `src/interfaces/`. Run `forge build`, `forge test`, and `forge fmt` from the repository root. Ethereum tests, scripts, guides, and examples live under the corresponding `ethereum/` subdirectories.
 
 The shared `foundry.toml` preserves StateOracle's 0.8.36 compilation, the registry's
 optimized 0.8.20 ceiling, and legacy Safe 0.7.6 units with compilation restrictions.
 Keep both versioned OpenZeppelin dependencies: StateOracle uses the original pin and
 registry imports use `@openzeppelin-v5.6.1/`. Both suites share the existing root forge-std pin.
-PCL profiles select `test-pcl/` fixtures and also run from the root.
+PCL profiles select `test-pcl/ethereum/` fixtures and also run from the root.
 
 ## Primary Tooling
 

@@ -24,7 +24,7 @@
     "deploy:wizard": "./shell/deploy_wizard.sh",
     "format": "forge fmt",
     "clean": "forge clean",
-    "test:registry": "forge test --match-path 'test/**/{Credible*,AssertionAdapter}*.sol'",
+    "test:registry": "forge test --match-path 'test/ethereum/**'",
     "format:check": "forge fmt --check"
   },
   "repository": {

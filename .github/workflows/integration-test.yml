@@ -25,10 +25,10 @@ jobs:
 
       - name: Run protocol guard live Anvil harness
         run: |
-          bash -n examples/protocol-guard/script/test-protocol-guard.sh
-          bash examples/protocol-guard/test/test-script-arguments.sh
-          bash examples/protocol-guard/script/test-protocol-guard.sh
-          bash examples/protocol-guard/test/test-string-state.sh
+          bash -n examples/ethereum/protocol-guard/script/test-protocol-guard.sh
+          bash examples/ethereum/protocol-guard/test/test-script-arguments.sh
+          bash examples/ethereum/protocol-guard/script/test-protocol-guard.sh
+          bash examples/ethereum/protocol-guard/test/test-string-state.sh
 
   assertion-adapter-pcl:
     name: Assertion adapter PCL

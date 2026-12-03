@@ -19,12 +19,12 @@ compilation_restrictions = [
   { paths = "src/{verification,lib}/**", version = "=0.8.36", optimizer_runs = 0, via_ir = false },
   { paths = "src/interfaces/{IStateOracle*,IBatch,IAdminVerifier,IDAVerifier}.sol", version = "=0.8.36", optimizer_runs = 0, via_ir = false },
   { paths = "script/{CreateXDeployer.s,ICreateX}.sol", version = "=0.8.36", optimizer_runs = 0, via_ir = false },
-  { paths = "src/{Credible*,AssertionAdapter}.sol", version = "<=0.8.20", optimizer_runs = 200 },
-  { paths = "src/interfaces/{ICredibleRegistry,IAssertionAdapter,IInitialProtocolManager}.sol", version = "<=0.8.20", optimizer_runs = 200 },
+  { paths = "src/ethereum/**", version = "<=0.8.20", optimizer_runs = 200 },
+  { paths = "src/interfaces/IInitialProtocolManager.sol", version = "<=0.8.20", optimizer_runs = 200 },
   { paths = "lib/safe-smart-account*/**", version = "<=0.8.20", optimizer_runs = 200 },
-  { paths = "test-pcl/**", version = "<=0.8.20", optimizer_runs = 200 },
-  { paths = "test-pcl/safe-signing/SafeSigningArtifacts*.t.sol", via_ir = false },
-  { paths = "test-pcl/safe-singleton/SafeArtifacts.sol", via_ir = false },
+  { paths = "test-pcl/ethereum/**", version = "<=0.8.20", optimizer_runs = 200 },
+  { paths = "test-pcl/ethereum/safe-signing/SafeSigningArtifacts*.t.sol", via_ir = false },
+  { paths = "test-pcl/ethereum/safe-singleton/SafeArtifacts.sol", via_ir = false },
 ]
 # Keep storage inspection from invalidating the normal build cache.
 extra_output = ["storageLayout"]
@@ -39,7 +39,7 @@ invariant = { runs = 256, depth = 500, fail_on_revert = true }
 # Foundry 1.8 changed both defaults; retain the baseline measurement mode.
 isolate = false
 dynamic_test_linking = false
-no_match_path = "test/**/{Credible*,AssertionAdapter}*.sol"
+no_match_path = "test/ethereum/**"
 no_match_test = "invariant_*"
 
 [profile.safe-guard]
@@ -47,12 +47,12 @@ via_ir = false
 
 # Credible cheatcode suites run with PCL, outside Forge's default test discovery.
 [profile.assertion-adapter-pcl]
-test = "test-pcl/assertion-adapter"
+test = "test-pcl/ethereum/assertion-adapter"
 out = "out/assertion-adapter-pcl"
 cache_path = "cache/assertion-adapter-pcl"
 
 [profile.safe-signing-pcl]
-test = "test-pcl/safe-signing"
+test = "test-pcl/ethereum/safe-signing"
 out = "out/safe-signing-pcl"
 cache_path = "cache/safe-signing-pcl"
 via_ir = true
@@ -60,7 +60,7 @@ optimizer = true
 optimizer_runs = 200
 
 [profile.safe-singleton-pcl]
-test = "test-pcl/safe-singleton"
+test = "test-pcl/ethereum/safe-singleton"
 out = "out/safe-singleton-pcl"
 cache_path = "cache/safe-singleton-pcl"
 via_ir = true
@@ -68,7 +68,7 @@ optimizer = true
 optimizer_runs = 200
 
 [profile.safe-approval-pcl]
-test = "test-pcl/safe-approval"
+test = "test-pcl/ethereum/safe-approval"
 out = "out/safe-approval-pcl"
 cache_path = "cache/safe-approval-pcl"
 via_ir = true
