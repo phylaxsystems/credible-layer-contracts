@@ -1,6 +1,6 @@
 # Contributing
 
-Use Foundry **v1.7.1**, Node.js/npm for the command wrappers, Python 3.11+ for the existing
+Use Foundry **v1.8.6**, Node.js/npm for the command wrappers, Python 3.11+ for the existing
 release and deployment-wizard tests, and `jq` for artifact generation. Initialize the exact
 public dependency commits with `git submodule update --init --recursive`.
 

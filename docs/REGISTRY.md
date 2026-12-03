@@ -112,7 +112,7 @@ Timestamp binding does not distinguish competing blocks in the same slot because
 
 ## Development
 
-This project uses Foundry v1.7.1. From the repository root, initialize dependencies with
+This project uses Foundry v1.8.6. From the repository root, initialize dependencies with
 `git submodule update --init --recursive`, then run the commands below from the repository root.
 The root `forge build`, `forge test`, and `forge fmt` cover StateOracle and registry contracts.
 PCL suites use 2.0.1, with 1.5.1 retained for the upstream signing compatibility suite.

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.2
 FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS base
-ARG VERSION=v1.7.1
+ARG VERSION=v1.8.6
 ARG TARGETARCH
 
 # Install dependencies

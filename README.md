@@ -43,7 +43,7 @@ Safe 1.3–1.5 compatibility builds. Existing StateOracle imports and ABI paths 
 ```sh
 git clone --recurse-submodules https://github.com/phylaxsystems/credible-layer-contracts.git
 cd credible-layer-contracts
-# Install Foundry v1.7.1, then:
+# Install Foundry v1.8.6, then:
 npm run build
 npm test
 npm run format:check

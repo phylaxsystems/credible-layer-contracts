@@ -18,7 +18,7 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1
         with:
-          version: v1.7.1
+          version: v1.8.6
       - name: Create artifacts
         run: ./shell/create_artifacts.sh
       - name: Verify committed Rust ABI
