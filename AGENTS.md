@@ -23,14 +23,18 @@ This repository contains the core smart contracts for the Credible Layer protoco
 
 The project is built with Foundry. `package.json` exists mostly as a thin wrapper for Foundry commands and npm publishing.
 
-## Registry project
+## Registry integration
 
-`registry/` is the migrated Credible Registry Foundry project. Its Solidity 0.8.20 ceiling,
-Safe compatibility units (including Solidity 0.7.6), optimizer settings, and dependency pins
-are independent of the StateOracle project. Keep its sources, tests, deployment scripts,
-PCL fixtures, and guides together. Run `forge test --root registry` and
-`forge fmt --root registry` when changing it. The root npm build/test/format commands cover
-both projects; `shell/create_artifacts.sh` generates both ABI packages.
+StateOracle and the Credible Registry share one Foundry project. Registry contracts live
+in `src/`, interfaces in `src/interfaces/`, deployment scripts in `script/`, and unit and
+Safe compatibility tests in `test/`. Run `forge build`, `forge test`, and `forge fmt` from
+the repository root. Integration guides are in `docs/` and examples in `examples/`.
+
+The shared `foundry.toml` preserves StateOracle's 0.8.36 compilation, the registry's
+optimized 0.8.20 ceiling, and legacy Safe 0.7.6 units with compilation restrictions.
+Keep both versioned OpenZeppelin dependencies: StateOracle uses the original pin and
+registry imports use `@openzeppelin-v5.6.1/`. Both suites share the existing root forge-std pin.
+PCL profiles select `test-pcl/` fixtures and also run from the root.
 
 ## Primary Tooling
 

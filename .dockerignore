@@ -2,7 +2,6 @@
 **/out/
 # Exclude dependency trees only; src/lib contains first-party contracts.
 /lib/
-/registry/lib/
 **/node_modules/
 **/target/
 **/.env

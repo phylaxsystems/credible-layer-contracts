@@ -26,6 +26,5 @@ bindings/rust/target/
 **/.DS_Store
 
 # Registry deployment and Safe Transaction Builder output
-registry/broadcast/
-registry/safe-guard-output/
+safe-guard-output/
 *.tgz

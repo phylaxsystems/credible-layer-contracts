@@ -22,7 +22,7 @@ WORKDIR /app
 
 COPY . .
 
-RUN git submodule update --init --recursive && forge build && forge build --root registry
+RUN git submodule update --init --recursive && forge build
 
 LABEL org.opencontainers.image.title="credible-utility"
 LABEL org.opencontainers.image.description="Image containing utilities for Credible Smart contracts"

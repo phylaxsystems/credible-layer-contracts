@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  registry:
-    uses: ./.github/workflows/registry-test.yml
+  integrations:
+    uses: ./.github/workflows/integration-test.yml
 
   release-config:
     runs-on: ubuntu-latest
@@ -55,13 +55,22 @@ jobs:
         run: cargo +1.85.0 test --manifest-path bindings/rust/Cargo.toml --all-targets
 
   solidity-base:
-    uses: phylaxsystems/actions/.github/workflows/solidity-base.yaml@main
-    with:
-      # Run this separately below with a pinned Foundry version. The reusable
-      # workflow otherwise installs latest and can invalidate snapshots without
-      # any contract change.
-      disable-gas-snapshot: true
-      gas-diff-tolerance: 25
+    name: Unified Foundry project
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1
+        with:
+          version: v1.7.1
+      - name: Check formatting
+        run: forge fmt --check
+      - name: Build all contracts
+        run: forge build --sizes
+      - name: Test StateOracle, registry, guards, and Safe compatibility
+        run: FOUNDRY_PROFILE=ci forge test -vv
 
   gas-snapshot:
     runs-on: ubuntu-latest
@@ -88,7 +97,7 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
         with:
-          version: v1.4.2
+          version: v1.7.1
       - name: Build contracts
         id: build
         run: forge build

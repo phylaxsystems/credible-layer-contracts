@@ -213,7 +213,9 @@ class ReleaseWorkflowTest(unittest.TestCase):
             "  contract-compatibility:\n", 1
         )[0]
 
-        self.assertIn("disable-gas-snapshot: true", solidity_job)
+        self.assertNotIn("forge snapshot", solidity_job)
+        self.assertIn("FOUNDRY_PROFILE=ci forge test", solidity_job)
+        self.assertNotIn("--root registry", workflow)
         self.assertRegex(gas_job, r"version: v\d+\.\d+\.\d+")
         self.assertNotIn("version: nightly", gas_job)
         self.assertNotIn("version: stable", gas_job)
@@ -222,7 +224,9 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_solidity_compiler_version_is_pinned(self):
         foundry_config = (ROOT / "foundry.toml").read_text()
 
-        self.assertRegex(foundry_config, r'(?m)^solc = "\d+\.\d+\.\d+"$')
+        self.assertIn('version = "=0.8.36"', foundry_config)
+        self.assertIn('version = "<=0.8.20"', foundry_config)
+        self.assertIn("auto_detect_solc = true", foundry_config)
 
     def test_package_requests_provenance(self):
         package = json.loads((ROOT / "package.json").read_text())

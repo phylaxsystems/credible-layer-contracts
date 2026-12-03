@@ -10,26 +10,22 @@
   "files": [
     "artifacts",
     "src",
+    "docs",
     "CHANGELOG.md",
     "README.md",
-    "registry/src",
-    "registry/README.md",
-    "registry/MIGRATION.md",
-    "registry/LICENSE",
-    "registry/docs",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "prepare": "./shell/create_artifacts.sh",
-    "test": "forge test && forge test --root registry && python3 test/shell/test_deploy_wizard.py",
+    "test": "forge test && python3 test/shell/test_deploy_wizard.py",
     "test:deploy-wizard": "python3 test/shell/test_deploy_wizard.py",
-    "build": "forge build && forge build --root registry",
+    "build": "forge build",
     "deploy:wizard": "./shell/deploy_wizard.sh",
-    "format": "forge fmt && forge fmt --root registry",
-    "clean": "forge clean && forge clean --root registry",
-    "test:registry": "forge test --root registry",
-    "format:check": "forge fmt --check && forge fmt --root registry --check"
+    "format": "forge fmt",
+    "clean": "forge clean",
+    "test:registry": "forge test --match-path 'test/**/{Credible*,AssertionAdapter}*.sol'",
+    "format:check": "forge fmt --check"
   },
   "repository": {
     "type": "git",

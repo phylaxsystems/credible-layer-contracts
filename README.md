@@ -8,11 +8,11 @@
 
 <p>
   <a href="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/solidity-test.yml"><img src="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/solidity-test.yml/badge.svg" alt="Core CI" /></a>
-  <a href="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/registry-test.yml"><img src="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/registry-test.yml/badge.svg" alt="Registry CI" /></a>
+  <a href="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/integration-test.yml"><img src="https://github.com/phylaxsystems/credible-layer-contracts/actions/workflows/integration-test.yml/badge.svg" alt="Integration CI" /></a>
 </p>
 
 <p><a href="https://docs.phylax.systems"><b>Documentation</b></a> &nbsp;·&nbsp;
-<a href="registry/README.md"><b>Registry &amp; integrations</b></a> &nbsp;·&nbsp;
+<a href="docs/REGISTRY.md"><b>Registry &amp; integrations</b></a> &nbsp;·&nbsp;
 <a href="CONTRIBUTING.md"><b>Contributing</b></a></p>
 
 </div>
@@ -26,16 +26,17 @@ assertions; the Credible Registry records builder-marked blocks and supplies app
 
 | Path | Purpose |
 | --- | --- |
-| `src/`, `test/`, `script/` | StateOracle, verification modules, and deployment tooling |
-| [`registry/`](registry/README.md) | CredibleRegistry, block guard, proxy, Safe guard, and assertion adapter |
-| [`registry/docs/`](registry/docs) | Registry integration and operational guides |
-| [`registry/examples/`](registry/examples) | Runnable protocol guard examples |
+| `src/`, `src/interfaces/` | StateOracle, verification, CredibleRegistry, guards, proxy, and adapter |
+| `test/`, `script/` | Shared unit/integration tests and deployment scripts |
+| [`docs/`](docs) | Registry integration and operational guides |
+| [`examples/`](examples) | Runnable protocol guard examples |
+| `test-pcl/` | Credible cheatcode suites selected by root PCL profiles |
 | [`bindings/rust/`](bindings/rust) | Versioned StateOracle bindings |
 | `shell/` | Artifact generation, compatibility checks, and deployment helpers |
 
-The registry is a separate Foundry project to preserve its Solidity 0.8.20 compiler ceiling,
-Safe 1.3–1.5 compatibility builds, and exact dependency revisions. The root project uses Solidity
-0.8.36. Existing StateOracle imports and release artifact paths stay stable.
+One root Foundry project builds and tests all contracts. Its compilation restrictions preserve
+StateOracle’s Solidity 0.8.36 settings and the registry’s optimized 0.8.20 ceiling, including
+Safe 1.3–1.5 compatibility builds. Existing StateOracle imports and ABI paths stay stable.
 
 ## Quick start
 
@@ -48,22 +49,22 @@ npm test
 npm run format:check
 ```
 
-These npm scripts are command wrappers; no npm dependencies need installing. To work on one
-project, run `forge test` at the root or `forge test --root registry`. See
+These npm scripts are command wrappers; no npm dependencies need installing. Plain `forge build`,
+`forge test`, and `forge fmt` cover the shared project from the repository root. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the full check matrix and PCL setup.
 
 ## Release contents
 
-`npm run prepare` builds both projects. Existing ABI paths are preserved, with registry ABIs
+`npm run prepare` builds the shared project. Existing ABI paths are preserved, with registry ABIs
 added under `artifacts/registry/` and registry interfaces under `artifacts/registry/interfaces/`.
-The npm package also includes `registry/src/`, its integration guides, and its license.
-GitHub releases use the same generated ABI files. The contracts utility image builds both projects.
+The npm package also includes all contracts under `src/`, integration guides under `docs/`, and the shared license.
+GitHub releases use the same generated ABI files. The contracts utility image builds the shared project.
 Tags retain the repository's existing release versioning; this migration does not deploy contracts.
 
 ## Licensing
 
 First-party code and documentation are licensed under [BUSL-1.1](LICENSE), including the
-[registry](registry/LICENSE) and Rust bindings. The existing registry terms are retained:
+[registry](LICENSE) and Rust bindings. The existing registry terms are retained:
 production use is granted to customers under active contract, with a change date of
 2030-08-07 and MIT as the change license. This is source-available software.
 Third-party code retains its upstream license; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
