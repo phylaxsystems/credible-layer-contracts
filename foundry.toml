@@ -36,6 +36,9 @@ invariant = { runs = 256, depth = 500, fail_on_revert = true }
 
 # Keep the established StateOracle gas baseline scoped to its original tests.
 [profile.snapshot]
+# Foundry 1.8 changed both defaults; retain the baseline measurement mode.
+isolate = false
+dynamic_test_linking = false
 no_match_path = "test/**/{Credible*,AssertionAdapter}*.sol"
 no_match_test = "invariant_*"
 

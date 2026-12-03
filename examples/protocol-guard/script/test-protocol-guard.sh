@@ -167,8 +167,9 @@ check() {
 }
 rpc() { cast rpc --rpc-url "$RPC_URL" "$@" >/dev/null; }
 mine_blocks() { rpc anvil_mine "$(cast to-hex "$1")"; }
-receipt_status() { cast receipt --rpc-url "$RPC_URL" --async "$1" --json 2>/dev/null | jq -r '.status'; }
-receipt_block() { cast to-dec "$(cast receipt --rpc-url "$RPC_URL" --async "$1" --json | jq -r '.blockNumber')"; }
+# Cast 1.8 wraps JSON in a data envelope; also accept earlier raw responses.
+receipt_status() { cast receipt --rpc-url "$RPC_URL" --async "$1" --json 2>/dev/null | jq -er '(.data // .).status'; }
+receipt_block() { cast to-dec "$(cast receipt --rpc-url "$RPC_URL" --async "$1" --json | jq -er '(.data // .).blockNumber')"; }
 normalize_cast_value() {
     local value="$1"
     if [[ "$value" =~ ^-?[0-9]+\ \[[^][]+\]$ ]]; then
@@ -193,7 +194,7 @@ send_async() {
 }
 queue_timestamp_bound_marker() {
     local latest_timestamp next_timestamp
-    latest_timestamp=$(cast block --rpc-url "$RPC_URL" latest --json | jq -r '.timestamp')
+    latest_timestamp=$(cast block --rpc-url "$RPC_URL" latest --json | jq -er '(.data // .).timestamp')
     next_timestamp=$(( $(cast to-dec "$latest_timestamp") + 1 ))
     rpc evm_setNextBlockTimestamp "$next_timestamp"
     send_async "$MARKER_KEY" "$REGISTRY_ADDRESS" "$MARKER_CALL" "$next_timestamp"
@@ -250,7 +251,7 @@ export REGISTRY_ADDRESS
 
 # The released generic guard rejects construction until the registry has marked one credible
 # block. Seed that readiness marker in its own block before deploying the guarded fixture/target.
-READY_TIMESTAMP=$(cast block --rpc-url "$RPC_URL" latest --json | jq -r '.timestamp')
+READY_TIMESTAMP=$(cast block --rpc-url "$RPC_URL" latest --json | jq -er '(.data // .).timestamp')
 READY_TIMESTAMP=$(( $(cast to-dec "$READY_TIMESTAMP") + 1 ))
 rpc evm_setNextBlockTimestamp "$READY_TIMESTAMP"
 READY_MARKER_TX=$(send_async "$MARKER_KEY" "$REGISTRY_ADDRESS" "$MARKER_CALL" "$READY_TIMESTAMP")
