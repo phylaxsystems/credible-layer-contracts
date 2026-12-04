@@ -104,21 +104,14 @@ The assertion must exit zero only after proving that `TARGET_ADDRESS` uses exact
 storage slot, or emitted upgrade/configuration event and expose that assertion through this hook.
 The runner fails before behavioral cases when the assertion fails.
 
-Use `--validate-only` to check arguments without starting Anvil. Argument parsing regression tests
-run with:
-
-```shell
-./examples/ethereum/protocol-guard/test/test-script-arguments.sh
-```
+Use `--validate-only` to check arguments without starting Anvil. The
+[complete harness check sequence](../../../docs/ethereum/PROTOCOL_GUARD.md#live-harness-checks)
+includes argument parsing, both state fixtures and the failed-snapshot regression.
 
 Expected state values must use the exact single-line representation printed by `cast call` (apart
 from numeric magnitude annotations such as ` [1e6]`, which the runner removes). In particular, ABI
-strings include their surrounding double quotes. The live string regression covers both a spaced
-call argument and the quoted state representation:
-
-```shell
-./examples/ethereum/protocol-guard/test/test-string-state.sh
-```
+strings include their surrounding double quotes. The live string regression in that sequence
+covers a spaced call argument, an empty string and the quoted state representation.
 
 ## Requirements and limitations
 
@@ -134,8 +127,8 @@ call argument and the quoted state representation:
   `--state-after` describe one guarded call.
 - The runner validates guard wiring and behavior, not the correctness or completeness of the
   upgrade process itself.
-- The `protocol-guard` Foundry profile is selected only for the built-in fixture deployments;
-  user-supplied deployment commands keep their caller-provided Foundry profile.
+- Fixture and user-supplied deployments use the shared root Foundry project. The runner does not
+  select a separate profile; it inherits `FOUNDRY_PROFILE` if set, otherwise Foundry uses `default`.
 - On macOS, Foundry may abort while reading system proxy settings inside a restricted sandbox. Run
   the live integration outside that sandbox; `--validate-only` and the argument tests do not start
   Foundry and can remain sandboxed.

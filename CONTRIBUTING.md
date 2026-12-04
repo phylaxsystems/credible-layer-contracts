@@ -15,6 +15,8 @@ Compilation restrictions retain StateOracle's 0.8.36 settings and the registry's
 0.8.20 ceiling, including Safe's 0.7.6 handler. Two explicitly named OpenZeppelin versions
 preserve the existing production dependencies; forge-std retains the existing root pin.
 
+For downstream import changes, use the [registry migration guide](docs/REGISTRY_MIGRATION.md).
+
 ## Checks
 
 | Scope | Command from repository root |
@@ -27,15 +29,18 @@ preserve the existing production dependencies; forge-std retains the existing ro
 | Safe compatibility | `FOUNDRY_PROFILE=safe-guard forge test --match-path 'test/ethereum/integrations/safe/CredibleSafeGuard*.t.sol'` |
 | Release configuration | `python3 test/release/test_release_workflow.py` |
 | Generate both ABI packages | `npm run prepare` |
-| Verify npm package contents | `npm pack --dry-run --ignore-scripts` |
 
-For the protocol guard harness, run these from the repository root:
+Verify the actual npm tarball, including consumer compilation and required license files:
 
 ```sh
-bash examples/ethereum/protocol-guard/test/test-script-arguments.sh
-bash examples/ethereum/protocol-guard/script/test-protocol-guard.sh
-bash examples/ethereum/protocol-guard/test/test-string-state.sh
+npm run prepare
+npm pack --ignore-scripts
+package_file="$(node -p 'const p = require("./package.json"); `${p.name.replace(/^@/, "").replace("/", "-")}-${p.version}.tgz`')"
+bash shell/check_package.sh "$package_file"
 ```
+
+`npm pack --dry-run` only lists planned contents; it does not run this verification.
+For the protocol guard, run the [complete live harness checks](docs/ethereum/PROTOCOL_GUARD.md#live-harness-checks).
 
 PCL checks require PCL **2.0.1**. The upstream Safe signing suites retain **1.5.1** because
 their compiler and execution behavior is version-sensitive. The complete commands and working

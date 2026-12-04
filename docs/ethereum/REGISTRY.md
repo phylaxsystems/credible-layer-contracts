@@ -26,6 +26,21 @@
 
 The Credible Registry tracks which blocks were marked credible by authorized block builder addresses.
 
+## Where this integration applies
+
+The registry and its consumers are Ethereum-specific protocol integrations. Ethereum has a subset
+of Credible builders, so applications use the registry to distinguish their blocks from other
+builders' blocks. StateOracle and the admin/DA verifiers are system-wide components, independent
+of this gate. In L2 deployments where every transaction is protected by default, protocols do not
+need a separate registry or guard to select protected blocks.
+
+The contracts do not enforce a chain ID. Their behavior on other EVM chains, including the
+zero-price exception below, describes code semantics rather than a recommendation to install
+Ethereum guards on fully protected L2s.
+
+For relocated imports, dependency installation and deployment entrypoints, see the
+[registry migration guide](../REGISTRY_MIGRATION.md).
+
 See [Production deployments](https://docs.phylax.systems/credible/credible-layer-contracts#production-deployments) for the Ethereum mainnet Registry address and verified ABI.
 
 A whitelisted builder (an address with `CREDIBLE_BUILDER_ROLE`) can call `markCurrentBlockCredible(uint256 expectedBlockTimestamp)` to mark the current `block.number` as credible. The expected timestamp must exactly match `block.timestamp`, binding the signed marker transaction to its intended slot and making it revert if included in a later slot. Applications can query `isCredibleBlock()` and `lastCredibleBlock()`.
@@ -143,10 +158,9 @@ forge test --match-path test/ethereum/integrations/CredibleProxy.t.sol
 FOUNDRY_PROFILE=safe-guard forge test --match-path test/ethereum/integrations/CredibleSafeGuard.t.sol
 FOUNDRY_PROFILE=safe-guard forge test --match-path test/ethereum/integrations/CredibleSafeGuardScripts.t.sol
 FOUNDRY_PROFILE=safe-guard forge test --match-path test/ethereum/integrations/safe/CredibleSafeGuardSafeIntegration.t.sol
-bash examples/ethereum/protocol-guard/test/test-script-arguments.sh
-bash examples/ethereum/protocol-guard/script/test-protocol-guard.sh
-bash examples/ethereum/protocol-guard/test/test-string-state.sh
 ```
+
+Run the [complete live harness checks](PROTOCOL_GUARD.md#live-harness-checks) separately.
 
 Focused assertion adopter checks:
 

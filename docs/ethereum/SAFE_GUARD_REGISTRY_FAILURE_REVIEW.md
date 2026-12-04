@@ -1,7 +1,14 @@
-# Registry-read failure and Safe recovery
+# Historical investigation: registry-read failure and Safe recovery
 
-Investigation against registry revision `8804c9ece0b9ed2580fee85eaaf8b17dafc1de71`.
-This is a policy recommendation, not a contract behavior change or deployment approval.
+This records an investigation against registry revision
+`8804c9ece0b9ed2580fee85eaaf8b17dafc1de71`. Its results and policy options describe that snapshot,
+not a fresh validation of the current guard or deployment approval. Use the
+[current Safe guide](SAFE_GUARD.md) for admission, installation, removal and recovery.
+
+The current guard rejects direct Safe self-calls enabling modules or setting a self fallback
+handler **before** the credibility gate; those restrictions never fail open. References below
+to "all" or "arbitrary" owner transactions describe the historical broad fail-open policy and
+must not be read as overriding those restrictions. No recovery-only replacement was implemented.
 
 ## Recommendation
 
@@ -20,7 +27,7 @@ authority, not continued enforcement. Validate this policy against every support
 Safe version and the separately enforced configuration/action assertions before
 adoption. No such replacement is implemented by this review.
 
-## Observed behavior
+## Observed behavior at the investigated revision
 
 `CredibleSafeGuard` uses two bounded staticcalls, each capped at 50,000 gas. A revert,
 out-of-gas call, missing code, malformed length or noncanonical boolean makes the
@@ -54,9 +61,10 @@ contexts. Nor does well-formed output prove the target has the intended semantic
 This issue is separate from the intentional zero-gas-price simulation exception and
 from the builder-staleness threshold. Neither is changed by this recommendation.
 
-## Executed validation
+## Historical validation
 
-The equivalent test command after the directory migration is:
+The equivalent test command after the directory migration is shown below. The counts and
+temporary checks that follow are the recorded investigation results, not new results for this PR:
 
 ```sh
 FOUNDRY_PROFILE=safe-guard forge test \

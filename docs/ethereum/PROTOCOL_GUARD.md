@@ -2,6 +2,7 @@
 
 CredibleBlockGuard is the on-chain protocol-function guard in this repository. Inherit it and
 apply onlyCredibleBlock to state-changing entrypoints that require Credible Layer block protection.
+See [where this Ethereum integration applies](REGISTRY.md#where-this-integration-applies).
 
 ~~~solidity
 import {CredibleBlockGuard} from "credible-layer-contracts/src/ethereum/integrations/CredibleBlockGuard.sol";
@@ -59,8 +60,15 @@ The unit test uses deterministic Foundry block rolling. Run the live Anvil harne
 integration check; it deploys the production registry, verifies the timestamp-bound marker, and
 proves FIFO same-block marker-then-guarded ordering:
 
+### Live harness checks
+
+From the Git checkout's root, with `forge`, `cast`, `anvil` and `jq` on `PATH`, run the complete
+sequence below. It covers argument errors, the counter fixture, nonempty/empty string state,
+and aborting on a failed snapshot reset. These scripts are not included in the npm package.
+
 ~~~sh
 bash examples/ethereum/protocol-guard/test/test-script-arguments.sh
 bash examples/ethereum/protocol-guard/script/test-protocol-guard.sh
 bash examples/ethereum/protocol-guard/test/test-string-state.sh
+bash examples/ethereum/protocol-guard/test/test-snapshot-reset.sh
 ~~~

@@ -92,27 +92,25 @@ interface ITransactionGuard is IERC165 {
 ///      deliberate, reviewed decision, not an accidental side effect of the bounded-call
 ///      hardening.
 ///      Security tradeoff (stated plainly): a broken, absent, or malicious registry that fails
-///      any of the above ways lets ordinary calls through without credibility checks. The mitigation is at
-///      DEPLOY TIME, not runtime: the deployment script's `validateRegistry` step rejects a
-///      codeless / EOA registry address and verifies that both `isCredibleBlock` and
-///      `lastCredibleBlock` return well-formed data before broadcasting, so a guard is never
-///      deployed already pointed at a permanently-fail-open registry. The registry address is
-///      immutable, so this deploy-time check is the enforcement point for a sound registry.
+///      any of the above ways lets ordinary calls through without credibility checks. The deployment
+///      script's `validateRegistry` rejects missing code, malformed reads and future block heights
+///      at that moment. It does not authenticate the registry's code or guarantee future behavior.
+///      Direct construction does not run that preflight. Independently verify the registry address
+///      and implementation; immutability of the address alone is not proof of sound behavior.
 ///
 ///      Fail-open window. The product requirement is "fail open after ~15 minutes with no
 ///      credible blocks". The {ICredibleRegistry} records credibility by block number and does
-///      not expose timestamps, so the window is expressed as a block count that the credible
-///      builder set would produce in ~15 minutes on the target chain, e.g.:
-///        - ~12s blocks (Ethereum mainnet): 15 min  ~= 75 blocks
-///        - ~2s blocks  (typical L2):       15 min  ~= 450 blocks
-///        - ~1s blocks:                     15 min  ~= 900 blocks
+///      not expose timestamps. On Ethereum, 75 blocks at roughly 12 seconds per block approximate
+///      15 minutes; fail-open requires a gap strictly greater than the configured threshold.
+///      This integration is for Ethereum's credible-builder subset. Fully protected L2 deployments
+///      do not need this registry gate, although the EVM code does not restrict deployment by chain ID.
 ///      Both the registry address and the fail-open threshold are immutable; re-pointing or
 ///      re-tuning means deploying a new guard and calling `setGuard` again.
 ///
-///      Onboarding. The guard also implements {IInitialProtocolManager}, exposing the address allowed
-///      to manage this deployment's assertions in the Credible Layer. The state oracle reads it when
-///      the protocol is initialized, so deploying the guard is itself the ownership proof — no
-///      separate manual review round.
+///      Onboarding. {IInitialProtocolManager} declares an intended initial manager; it grants no
+///      permissions. StateOracle registration separately verifies the caller with a registered
+///      admin verifier and records that caller as manager. Deploying or installing this guard does
+///      not register assertions for the guard or Safe. Verify each protected address's actual manager.
 contract CredibleSafeGuard is ITransactionGuard, IInitialProtocolManager {
     /// @dev Bounds the gas and returndata exposure of each registry probe. A registry that cannot
     ///      answer within this budget is treated as unavailable and the guard fails open.
@@ -143,8 +141,8 @@ contract CredibleSafeGuard is ITransactionGuard, IInitialProtocolManager {
 
     /// @param credibleRegistry_ The Credible Registry address (configurable per deployment).
     /// @param failOpenBlockThreshold_ Blocks of builder silence tolerated before failing open.
-    /// @param initialProtocolManager_ Address allowed to manage this deployment's assertions in the
-    ///        Credible Layer, exposed via {initialProtocolManager}. Must be non-zero.
+    /// @param initialProtocolManager_ Declared intended manager, exposed via {initialProtocolManager}.
+    ///        Must be non-zero; this declaration does not grant StateOracle permissions.
     constructor(ICredibleRegistry credibleRegistry_, uint256 failOpenBlockThreshold_, address initialProtocolManager_) {
         if (initialProtocolManager_ == address(0)) revert ZeroInitialProtocolManager();
         if (address(credibleRegistry_) == address(0)) revert ZeroCredibleRegistryAddress();
@@ -222,10 +220,10 @@ contract CredibleSafeGuard is ITransactionGuard, IInitialProtocolManager {
     ///      decision (see the contract-level NatSpec): when the bounded probe cannot get a
     ///      well-formed answer within its gas/returndata budget the transaction is ALLOWED rather
     ///      than blocked, so an unavailable/broken/misconfigured registry can never permanently
-    ///      brick the Safe's owner path. Security tradeoff: such a registry lets all owner
-    ///      transactions through; this is mitigated at deploy time by the deployment script's
-    ///      `validateRegistry` check, not here. Only reachable if the builder set is live and the
-    ///      current block is genuinely not credible do we `revert NonCredibleBlock()`.
+    ///      brick the Safe's owner path. Direct self-call restrictions still apply before this gate.
+    ///      The deployment script's `validateRegistry` checks response shape at that moment, not
+    ///      authenticity or future availability; direct construction skips it. NonCredibleBlock
+    ///      occurs only when readable responses report an unmarked block and a live builder window.
     function _checkCredibleBlock() internal view {
         (bool readable, bool credible) = _tryIsCredibleBlock();
         if (!readable || credible || _failOpenActive()) return;

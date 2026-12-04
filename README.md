@@ -22,6 +22,15 @@
 Smart contracts for the Credible Layer protocol, built with Foundry. StateOracle coordinates
 assertions; the Credible Registry records builder-marked blocks and supplies application guards.
 
+StateOracle and the verifiers are system-wide components. On Ethereum, only a subset of builders
+enforces Credible assertions, so the registry and its consumers let applications gate execution
+on those builders' blocks. L2 deployments that protect every transaction by default do not need
+that registry gate. This is an architectural boundary, not an EVM chain-ID restriction; see
+[registry applicability](docs/ethereum/REGISTRY.md#where-this-integration-applies).
+
+Moving from `credible-registry`? Start with the [migration guide](docs/REGISTRY_MIGRATION.md)
+for old-to-new import paths, Foundry remappings, npm imports, and deployment entrypoints.
+
 ## Repository map
 
 | Path | Purpose |
@@ -67,9 +76,10 @@ Tags retain the repository's existing release versioning; this migration does no
 ## Licensing
 
 First-party code and documentation are licensed under [BUSL-1.1](LICENSE), including the
-[registry](LICENSE) and Rust bindings. The existing registry terms are retained:
+[registry](LICENSE) and Rust bindings. Standard BUSL-1.1 terms apply, retaining the registry's parameters:
 production use is granted to customers under active contract, with a change date of
-2030-08-07 and MIT as the change license. This is source-available software.
+2030-08-07 and MIT as the change license. The transition occurs on that date or the fourth
+anniversary of the first public distribution of a version, whichever comes first. This is source-available software.
 Third-party code retains its upstream license; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Overview
@@ -285,14 +295,19 @@ For more information about CreateX see https://github.com/pcaversaccio/createx.
 
 ### Testing with Anvil
 
-To deploy the protocol on an anvil instance run
+Start a fresh local node in one terminal:
 
-````sh
+```sh
 anvil
+```
+
+In another terminal, run these commands from the repository root. The key below is a public
+test key: never fund or reuse it on a live network.
+
+```sh
 cast rpc anvil_setBalance "0x8d63e0FE87CA36E06a076584fCA651A684D4c97d" "0xDE0B6B3A7640000" --rpc-url http://localhost:8545
 
 FUNDER_PRIVATE_KEY="0xac431098061ca49f5b36121d01a17d30e1d0624227d08b583ff328f1efe0d4a2" \
-
 RPC_URL="http://localhost:8545" \
 ./shell/deploy_create_x.sh
 
@@ -307,17 +322,10 @@ ADMIN_VERIFIER_WHITELIST_ADMIN_ADDRESS=0xD2EfB83dd46094775188d927323b2523EaE3d08
 forge script script/DeployCoreWithCreateX.s.sol --rpc-url http://localhost:8545 --private-key 0xac431098061ca49f5b36121d01a17d30e1d0624227d08b583ff328f1efe0d4a2 --broadcast
 ```
 
-The contracts will be deployed at
-
-```txt
-== Logs ==
-  DA Verifier (ECDSA) deployed at 0xE5b59c5AF181D522be5e721D83F8b0F69592A6b0
-  DA Verifier (OnChain) deployed at 0x1234567890abcdef1234567890abcdef12345678
-  Admin Verifier (Owner) deployed at 0x3e06372d794a48552203069915eA91b223297736
-  Admin Verifier (Whitelist) deployed at 0xcaaC06Fc3826D47950aD28fA58bA8D986BBae0A4
-  State Oracle Implementation deployed at 0x080f6B740F9CAC60BA17Adab3d763997EEdce1e7
-  State Oracle Proxy deployed at 0x6dD3f12ce435f69DCeDA7e31605C02Bb5422597b
-````
+Use the labeled addresses printed by Forge for this run, and retain
+`broadcast/DeployCoreWithCreateX.s.sol/31337/run-latest.json` as its transaction record
+(replace `31337` if you changed Anvil's chain ID). Do not treat illustrative addresses from
+older documentation as deployment results.
 
 In this example the contracts are deployed by
 
