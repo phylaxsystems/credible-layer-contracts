@@ -29,6 +29,7 @@ jobs:
           bash examples/ethereum/protocol-guard/test/test-script-arguments.sh
           bash examples/ethereum/protocol-guard/script/test-protocol-guard.sh
           bash examples/ethereum/protocol-guard/test/test-string-state.sh
+          bash examples/ethereum/protocol-guard/test/test-snapshot-reset.sh
 
   assertion-adapter-pcl:
     name: Assertion adapter PCL

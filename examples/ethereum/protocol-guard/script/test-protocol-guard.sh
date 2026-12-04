@@ -207,7 +207,8 @@ send_guarded_async() {
     fi
 }
 reset_state() {
-    rpc evm_revert "$SNAPSHOT"
+    [[ "$(cast rpc --rpc-url "$RPC_URL" evm_revert "$SNAPSHOT")" == true ]] ||
+        die "failed to revert snapshot $SNAPSHOT"
     SNAPSHOT=$(cast rpc --rpc-url "$RPC_URL" evm_snapshot | tr -d '"')
     rpc evm_setAutomine false
 }
