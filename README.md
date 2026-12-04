@@ -44,6 +44,14 @@ the contracts and enforce the validation of assertions.
 - External admin verifiers (owner-based, whitelist) govern who may register new adopters.
 - Managers select a registered DA verifier when adding each assertion, enabling per-assertion choice of data availability mechanism from a governance-managed registry.
 
+### Optional transaction approvals
+
+Deploy one [TransactionApprovalRegistry](src/approvals/TransactionApprovalRegistry.sol) per project with a fixed
+manager and approval duration. Only assertions that read that registry honor its approvals; StateOracle does not
+consult it. The dApp and assertion compute the digest as described in
+[ITransactionApprovalRegistry](src/interfaces/ITransactionApprovalRegistry.sol). The assertion enforces the USDC
+ceiling on each transaction. Reading an approval does not consume it: it remains valid until revoked or expired.
+
 ### Protocol Admin Verification
 
 The Protocol Admin Verification interface allows for methods to verify who the rightful admin
