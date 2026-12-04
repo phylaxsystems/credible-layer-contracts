@@ -51,8 +51,9 @@ npm test
 npm run format:check
 ```
 
-These npm scripts are command wrappers; no npm dependencies need installing. Plain `forge build`,
-`forge test`, and `forge fmt` cover the shared project from the repository root. See
+These npm scripts are command wrappers; Foundry builds use the pinned Git submodules.
+The npm dependency supplies the versioned OpenZeppelin alias for registry source imports from
+the published package. Plain `forge build`, `forge test`, and `forge fmt` cover the shared project from the repository root. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the full check matrix and PCL setup.
 
 ## Release contents
