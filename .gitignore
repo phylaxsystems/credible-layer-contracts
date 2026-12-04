@@ -9,8 +9,8 @@ node_modules/
 /broadcast/**/dry-run/
 /broadcast/
 
-# Docs
-docs/
+# Generated documentation
+/doc/
 
 # Dotenv file
 .env
@@ -24,3 +24,7 @@ bindings/rust/target/
 # macOS system files
 .DS_Store
 **/.DS_Store
+
+# Registry deployment and Safe Transaction Builder output
+safe-guard-output/
+*.tgz

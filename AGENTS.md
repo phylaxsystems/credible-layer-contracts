@@ -23,6 +23,16 @@ This repository contains the core smart contracts for the Credible Layer protoco
 
 The project is built with Foundry. `package.json` exists mostly as a thin wrapper for Foundry commands and npm publishing.
 
+## Registry integration
+
+StateOracle and the Credible Registry share one Foundry project. Keep Ethereum-only contracts in `src/ethereum/` and registry consumers in `src/ethereum/integrations/`, with interfaces scoped to their module. Shared `IInitialProtocolManager` stays in `src/interfaces/`. Run `forge build`, `forge test`, and `forge fmt` from the repository root. Ethereum tests, scripts, guides, and examples live under the corresponding `ethereum/` subdirectories.
+
+The shared `foundry.toml` preserves StateOracle's 0.8.36 compilation, the registry's
+optimized 0.8.20 ceiling, and legacy Safe 0.7.6 units with compilation restrictions.
+Keep both versioned OpenZeppelin dependencies: StateOracle uses the original pin and
+registry imports use `@openzeppelin-v5.6.1/`. Both suites share the existing root forge-std pin.
+PCL profiles select `test-pcl/ethereum/` fixtures and also run from the root.
+
 ## Primary Tooling
 
 - Language: Solidity `^0.8.28`
@@ -281,13 +291,9 @@ If a task involves non-ownable adopters, the likely solution is a new verifier, 
 
 ### SPDX and style consistency
 
-This repo already mixes SPDX identifiers across file families:
-
-- core protocol files are commonly `CC0-1.0`,
-- some verifier files are `MIT`,
-- `Batch.sol` is `GPL-3.0-or-later`.
-
-Keep the existing SPDX choice per file family unless the task explicitly requires harmonization.
+First-party code uses `BUSL-1.1`. Preserve the upstream GPL identifiers in `src/Batch.sol`
+and `src/interfaces/IBatch.sol`, and AGPL in `script/ICreateX.sol`. Never relicense vendored
+dependencies; see `THIRD_PARTY_NOTICES.md`.
 
 ## Collaboration Rules For Agents
 
