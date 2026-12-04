@@ -18,6 +18,7 @@ require_file artifacts/StateOracle.json
 require_file artifacts/interfaces/IStateOracleV1.json
 require_file artifacts/interfaces/IStateOracleV2.json
 require_file LICENSE
+require_file licenses/GPL-3.0-or-later.txt
 require_file THIRD_PARTY_NOTICES.md
 require_file docs/ethereum/REGISTRY.md
 require_file docs/REGISTRY_MIGRATION.md

@@ -17,6 +17,7 @@
     "CHANGELOG.md",
     "README.md",
     "LICENSE",
+    "licenses",
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {

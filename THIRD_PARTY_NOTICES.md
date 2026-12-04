@@ -11,5 +11,7 @@ granted for earlier releases.
 | `lib/**` | Public upstream repositories pinned by Git submodules | Each dependency's own license and file notices |
 
 Retain these notices when redistributing the sources. The npm package includes the GPL batch
-sources with their upstream SPDX identifiers. The utility container also includes the AGPL
+sources with their upstream SPDX identifiers and the [GPLv3 license text](licenses/GPL-3.0-or-later.txt).
+The license text is reproduced from the [SPDX license list](https://spdx.org/licenses/GPL-3.0-or-later.html).
+The utility container also includes the AGPL
 CreateX interface and dependency sources, each retaining its license.
