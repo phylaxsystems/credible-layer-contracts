@@ -98,6 +98,8 @@ jobs:
         uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.8.6
+      - name: Test ABI compatibility checker
+        run: python3 test/shell/test_abi_compatibility.py
       - name: Build contracts
         id: build
         run: forge build
