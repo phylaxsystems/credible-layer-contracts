@@ -10,9 +10,11 @@ pragma solidity ^0.8.28;
 ///      The registry accepts opaque digests. This shared V1 recipe contains no assertion or project ID:
 ///      isolation comes from the deployment, and participating checks deliberately share the same approval.
 ///
-///      The dApp uses the invalidated outer transaction; the assertion uses the candidate's `ph.getTxObject()`.
-///      On both sides, `chainId` is uint64 (`chain_id`), `from` and `to` are addresses, `value` is uint256
-///      in wei, and `input` is the full outer calldata as bytes, including any selector and leading zeros.
+///      For both digests and all transaction types, `chainId` is the execution chain's ID. The dApp uses the
+///      invalidation's network chain ID as a uint64; the assertion uses `uint64(block.chainid)`. Do not use
+///      `ph.getTxObject().chain_id`: it is zero for legacy transactions without a signed chain ID.
+///      The remaining fields come from the outer transaction (`ph.getTxObject()` in the assertion): `from` and `to`
+///      are addresses, `value` is uint256 in wei, and `input` is the full calldata, including any selector and leading zeros.
 ///
 ///      inputHash   = keccak256(input)
 ///      exactDigest = keccak256(abi.encode(bytes8("EXACT_V1"), chainId, from, to, value, inputHash))
