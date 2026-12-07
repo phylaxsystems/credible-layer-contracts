@@ -168,7 +168,7 @@ check() {
 rpc() { cast rpc --rpc-url "$RPC_URL" "$@" >/dev/null; }
 mine_blocks() { rpc anvil_mine "$(cast to-hex "$1")"; }
 # Cast 1.8 wraps JSON in a data envelope; also accept earlier raw responses.
-receipt_status() { cast receipt --rpc-url "$RPC_URL" --async "$1" --json 2>/dev/null | jq -er '(.data // .).status'; }
+receipt_status() { cast receipt --rpc-url "$RPC_URL" --rpc-timeout 2 --async "$1" --json 2>/dev/null | jq -er '(.data // .).status'; }
 receipt_block() { cast to-dec "$(cast receipt --rpc-url "$RPC_URL" --async "$1" --json | jq -er '(.data // .).blockNumber')"; }
 normalize_cast_value() {
     local value="$1"
@@ -256,8 +256,14 @@ READY_TIMESTAMP=$(cast block --rpc-url "$RPC_URL" latest --json | jq -er '(.data
 READY_TIMESTAMP=$(( $(cast to-dec "$READY_TIMESTAMP") + 1 ))
 rpc evm_setNextBlockTimestamp "$READY_TIMESTAMP"
 READY_MARKER_TX=$(send_async "$MARKER_KEY" "$REGISTRY_ADDRESS" "$MARKER_CALL" "$READY_TIMESTAMP")
-[[ "$(receipt_status "$READY_MARKER_TX")" == "0x1" ]] ||
-    die "registry readiness marker failed; cannot deploy a CredibleBlockGuard consumer"
+# Submission does not guarantee a receipt is visible yet, even with automining.
+READY_DEADLINE=$((SECONDS + 30))
+while ! READY_STATUS=$(receipt_status "$READY_MARKER_TX"); do
+    (( SECONDS < READY_DEADLINE )) || die "timed out waiting for receipt: $READY_MARKER_TX"
+    sleep 0.2
+done
+[[ "$READY_STATUS" == "0x1" ]] ||
+    die "registry readiness marker reverted: $READY_MARKER_TX; cannot deploy a CredibleBlockGuard consumer"
 
 if [[ -n "$TARGET_DEPLOY_COMMAND" ]]; then
     TARGET_ADDRESS=$(run_address_command "target deployment/upgrade" "$TARGET_DEPLOY_COMMAND")
