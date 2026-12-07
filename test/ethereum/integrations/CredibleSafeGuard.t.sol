@@ -12,35 +12,7 @@ import {
     ITransactionGuard
 } from "../../../src/ethereum/integrations/CredibleSafeGuard.sol";
 import {IInitialProtocolManager} from "../../../src/interfaces/IInitialProtocolManager.sol";
-
-/// @notice Test double for the registry read surface. Its setters and no-argument helper drive
-///         guard decision state only; they do not model the production timestamp-bound marker ABI.
-contract MockCredibleRegistry {
-    mapping(uint256 blockNumber => bool credible) internal _credible;
-    uint256 internal _lastCredibleBlock;
-
-    function setCredibleBlock(uint256 blockNumber, bool credible) external {
-        _credible[blockNumber] = credible;
-    }
-
-    function setLastCredibleBlock(uint256 blockNumber) external {
-        _lastCredibleBlock = blockNumber;
-    }
-
-    /// @dev Marks test state for the current block; this is not the production marker API.
-    function markCurrentBlockCredible() external {
-        _credible[block.number] = true;
-        _lastCredibleBlock = block.number;
-    }
-
-    function isCredibleBlock() external view returns (bool) {
-        return _credible[block.number];
-    }
-
-    function lastCredibleBlock() external view returns (uint256) {
-        return _lastCredibleBlock;
-    }
-}
+import {CredibleRegistryMock} from "./safe/mocks/CredibleRegistryMock.sol";
 
 /// @dev Solidity accepts trailing calldata, so this mock rejects it explicitly to detect
 ///      probes that append arguments to the no-argument getter.
@@ -136,11 +108,11 @@ contract CredibleSafeGuardTest is Test {
     uint256 internal constant BASE_BLOCK = 1_000_000;
     address internal constant PROTOCOL_MANAGER = address(0xA11CE);
 
-    MockCredibleRegistry internal registry;
+    CredibleRegistryMock internal registry;
     CredibleSafeGuard internal guard;
 
     function setUp() public {
-        registry = new MockCredibleRegistry();
+        registry = new CredibleRegistryMock();
         guard = new CredibleSafeGuard(ICredibleRegistry(address(registry)), THRESHOLD, PROTOCOL_MANAGER);
         vm.roll(BASE_BLOCK);
     }
@@ -164,6 +136,12 @@ contract CredibleSafeGuardTest is Test {
             hex"1234",
             address(0xCAFE)
         );
+    }
+
+    function _assertFailsOpen(CredibleSafeGuard guard_) internal view {
+        assertTrue(guard_.failOpenActive());
+        assertTrue(guard_.isCurrentBlockAllowed());
+        _checkGuard(guard_);
     }
 
     function test_simulationWithRealRegistryStillEnforcesPaidExecution() public {
@@ -343,16 +321,13 @@ contract CredibleSafeGuardTest is Test {
         // gap == threshold + 1 (76) -> fail open even though current block is not credible.
         registry.setLastCredibleBlock(block.number - (THRESHOLD + 1));
 
-        assertTrue(guard.failOpenActive());
-        assertTrue(guard.isCurrentBlockAllowed());
-        _check();
+        _assertFailsOpen(guard);
     }
 
     function test_failsOpen_whenRegistryNeverMarked_andBeyondThreshold() public {
         // lastCredibleBlock defaults to 0; once current block exceeds the threshold, fail open.
         vm.roll(THRESHOLD + 1);
-        assertTrue(guard.failOpenActive());
-        _check();
+        _assertFailsOpen(guard);
     }
 
     function test_reverts_whenRegistryNeverMarked_atThresholdBlock() public {
@@ -382,9 +357,7 @@ contract CredibleSafeGuardTest is Test {
             address(registry), abi.encodeCall(ICredibleRegistry.isCredibleBlock, ()), "registry unavailable"
         );
 
-        assertTrue(guard.isCurrentBlockAllowed());
-        assertTrue(guard.failOpenActive());
-        _check();
+        _assertFailsOpen(guard);
     }
 
     function test_failsOpen_whenCredibilityReadReturnsShortData() public {
@@ -392,15 +365,13 @@ contract CredibleSafeGuardTest is Test {
             address(registry), abi.encodeCall(ICredibleRegistry.isCredibleBlock, ()), abi.encodePacked(uint8(1))
         );
 
-        assertTrue(guard.isCurrentBlockAllowed());
-        _check();
+        _assertFailsOpen(guard);
     }
 
     function test_failsOpen_whenCredibilityReadReturnsNonCanonicalBool() public {
         vm.mockCall(address(registry), abi.encodeCall(ICredibleRegistry.isCredibleBlock, ()), abi.encode(uint256(2)));
 
-        assertTrue(guard.isCurrentBlockAllowed());
-        _check();
+        _assertFailsOpen(guard);
     }
 
     function test_failsOpen_whenLastCredibleBlockReadReverts() public {
@@ -409,17 +380,14 @@ contract CredibleSafeGuardTest is Test {
             address(registry), abi.encodeCall(ICredibleRegistry.lastCredibleBlock, ()), "registry unavailable"
         );
 
-        assertTrue(guard.failOpenActive());
-        assertTrue(guard.isCurrentBlockAllowed());
-        _check();
+        _assertFailsOpen(guard);
     }
 
     function test_failsOpen_whenRegistryHasNoCode() public {
         CredibleSafeGuard codelessRegistryGuard =
             new CredibleSafeGuard(ICredibleRegistry(address(0xBEEF)), THRESHOLD, PROTOCOL_MANAGER);
 
-        assertTrue(codelessRegistryGuard.isCurrentBlockAllowed());
-        _checkGuard(codelessRegistryGuard);
+        _assertFailsOpen(codelessRegistryGuard);
     }
 
     function test_failsOpen_whenCredibilityReadExceedsGasBudget() public {
@@ -429,9 +397,7 @@ contract CredibleSafeGuardTest is Test {
         CredibleSafeGuard guzzlerGuard =
             new CredibleSafeGuard(ICredibleRegistry(address(guzzler)), THRESHOLD, PROTOCOL_MANAGER);
 
-        assertTrue(guzzlerGuard.isCurrentBlockAllowed());
-        assertTrue(guzzlerGuard.failOpenActive());
-        _checkGuard(guzzlerGuard);
+        _assertFailsOpen(guzzlerGuard);
     }
 
     function test_failsOpen_whenLastCredibleBlockReadExceedsGasBudget() public {
@@ -442,9 +408,7 @@ contract CredibleSafeGuardTest is Test {
         CredibleSafeGuard guzzlerGuard =
             new CredibleSafeGuard(ICredibleRegistry(address(guzzler)), THRESHOLD, PROTOCOL_MANAGER);
 
-        assertTrue(guzzlerGuard.isCurrentBlockAllowed());
-        assertTrue(guzzlerGuard.failOpenActive());
-        _checkGuard(guzzlerGuard);
+        _assertFailsOpen(guzzlerGuard);
     }
 
     function test_failsOpen_whenRegistryReturnsMoreThan32Bytes() public {
@@ -455,9 +419,7 @@ contract CredibleSafeGuardTest is Test {
         CredibleSafeGuard bombGuard =
             new CredibleSafeGuard(ICredibleRegistry(address(bomb)), THRESHOLD, PROTOCOL_MANAGER);
 
-        assertTrue(bombGuard.isCurrentBlockAllowed());
-        assertTrue(bombGuard.failOpenActive());
-        _checkGuard(bombGuard);
+        _assertFailsOpen(bombGuard);
     }
 
     function test_credibleHotPath_doesNotRequireLastBlockRead() public {
@@ -479,9 +441,7 @@ contract CredibleSafeGuardTest is Test {
         // transaction until the chain reached that height, effectively bricking the Safe.
         registry.setLastCredibleBlock(block.number + 5);
 
-        assertTrue(guard.failOpenActive());
-        assertTrue(guard.isCurrentBlockAllowed());
-        _check();
+        _assertFailsOpen(guard);
     }
 
     function test_failsOpen_whenLastCredibleBlockIsMaxUint() public {
@@ -489,9 +449,7 @@ contract CredibleSafeGuardTest is Test {
         // type(uint256).max must not brick the Safe.
         registry.setLastCredibleBlock(type(uint256).max);
 
-        assertTrue(guard.failOpenActive());
-        assertTrue(guard.isCurrentBlockAllowed());
-        _check();
+        _assertFailsOpen(guard);
     }
 
     function test_reverts_whenLastCredibleBlockEqualsCurrent_andNotCredible() public {
@@ -519,24 +477,16 @@ contract CredibleSafeGuardTest is Test {
 
     function test_checkTransaction_delegateCallOperation_allowedWhenCredible() public {
         registry.markCurrentBlockCredible();
-        guard.checkTransaction(
-            address(0x1234),
-            0,
-            hex"deadbeef",
-            Enum.Operation.DelegateCall,
-            0,
-            0,
-            0,
-            address(0),
-            payable(address(0)),
-            "",
-            address(this)
-        );
+        _checkDelegateCall();
     }
 
     function test_checkTransaction_delegateCallOperation_blockedWhenNotCredible() public {
         registry.setLastCredibleBlock(block.number - 1);
         vm.expectRevert(CredibleSafeGuard.NonCredibleBlock.selector);
+        _checkDelegateCall();
+    }
+
+    function _checkDelegateCall() internal view {
         guard.checkTransaction(
             address(0x1234),
             0,

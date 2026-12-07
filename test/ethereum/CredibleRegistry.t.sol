@@ -127,15 +127,17 @@ contract CredibleRegistryTest is Test {
     }
 
     function testAccountWithoutDefaultAdminRoleCannotScheduleOperations() public {
-        _assertMissingDefaultAdminRole(abi.encodeCall(registry.scheduleWhitelistBuilder, (builder)));
-        _assertMissingDefaultAdminRole(abi.encodeCall(registry.scheduleDewhitelistBuilder, (builder)));
-        _assertMissingDefaultAdminRole(abi.encodeCall(registry.scheduleDelayUpdate, (1 days)));
+        bytes32 role = registry.DEFAULT_ADMIN_ROLE();
+        _assertMissingRole(role, abi.encodeCall(registry.scheduleWhitelistBuilder, (builder)));
+        _assertMissingRole(role, abi.encodeCall(registry.scheduleDewhitelistBuilder, (builder)));
+        _assertMissingRole(role, abi.encodeCall(registry.scheduleDelayUpdate, (1 days)));
     }
 
     function testAccountWithoutGuardianRoleCannotCancelOperations() public {
-        _assertMissingGuardianRole(abi.encodeCall(registry.cancelWhitelistBuilder, (builder)));
-        _assertMissingGuardianRole(abi.encodeCall(registry.cancelDewhitelistBuilder, (builder)));
-        _assertMissingGuardianRole(abi.encodeCall(registry.cancelDelayUpdate, (1 days)));
+        bytes32 role = registry.GUARDIAN_ROLE();
+        _assertMissingRole(role, abi.encodeCall(registry.cancelWhitelistBuilder, (builder)));
+        _assertMissingRole(role, abi.encodeCall(registry.cancelDewhitelistBuilder, (builder)));
+        _assertMissingRole(role, abi.encodeCall(registry.cancelDelayUpdate, (1 days)));
     }
 
     function testGuardianRoleIsAdministeredByDefaultAdmin() public view {
@@ -613,11 +615,7 @@ contract CredibleRegistryTest is Test {
     }
 
     function testWrappersContinueUsingSevenDaysAfterDelayIsLowered() public {
-        vm.prank(admin);
-        registry.scheduleDelayUpdate(3 days);
-        vm.warp(block.timestamp + 7 days);
-        vm.prank(admin);
-        registry.executeDelayUpdate(3 days);
+        _updateDelayFromDefault(3 days);
 
         bytes32 id = _scheduleWhitelistAndGetId(builder);
 
@@ -629,11 +627,7 @@ contract CredibleRegistryTest is Test {
     }
 
     function testWrappersRespectConfiguredDelayAboveSevenDays() public {
-        vm.prank(admin);
-        registry.scheduleDelayUpdate(10 days);
-        vm.warp(block.timestamp + 7 days);
-        vm.prank(admin);
-        registry.executeDelayUpdate(10 days);
+        _updateDelayFromDefault(10 days);
 
         assertEq(timelock.getMinDelay(), 10 days);
 
@@ -651,11 +645,7 @@ contract CredibleRegistryTest is Test {
     }
 
     function testDelayCanBeLoweredAfterItWasRaisedAboveSevenDays() public {
-        vm.prank(admin);
-        registry.scheduleDelayUpdate(10 days);
-        vm.warp(block.timestamp + 7 days);
-        vm.prank(admin);
-        registry.executeDelayUpdate(10 days);
+        _updateDelayFromDefault(10 days);
 
         bytes32 delayUpdateId = _scheduleDelayUpdateAndGetId(7 days);
 
@@ -672,12 +662,7 @@ contract CredibleRegistryTest is Test {
 
     function testMaximumDelayCanBeAppliedAndNormalOperationsRemainSchedulable() public {
         uint256 maximumDelay = registry.MAX_TIMELOCK_DELAY();
-
-        vm.prank(admin);
-        registry.scheduleDelayUpdate(maximumDelay);
-        vm.warp(block.timestamp + 7 days);
-        vm.prank(admin);
-        registry.executeDelayUpdate(maximumDelay);
+        _updateDelayFromDefault(maximumDelay);
 
         assertEq(timelock.getMinDelay(), maximumDelay);
 
@@ -692,12 +677,7 @@ contract CredibleRegistryTest is Test {
 
     function testDelayCanBeLoweredAfterMaximumDelayIsApplied() public {
         uint256 maximumDelay = registry.MAX_TIMELOCK_DELAY();
-
-        vm.prank(admin);
-        registry.scheduleDelayUpdate(maximumDelay);
-        vm.warp(block.timestamp + 7 days);
-        vm.prank(admin);
-        registry.executeDelayUpdate(maximumDelay);
+        _updateDelayFromDefault(maximumDelay);
 
         bytes32 delayUpdateId = _scheduleDelayUpdateAndGetId(7 days);
         vm.warp(block.timestamp + maximumDelay);
@@ -1081,29 +1061,21 @@ contract CredibleRegistryTest is Test {
         registry.executeWhitelistBuilder(account);
     }
 
-    function _assertMissingDefaultAdminRole(bytes memory callData) private {
-        vm.prank(other);
-        (bool success, bytes memory revertData) = address(registry).call(callData);
-
-        assertFalse(success);
-        assertEq(
-            revertData,
-            abi.encodeWithSelector(
-                IAccessControl.AccessControlUnauthorizedAccount.selector, other, registry.DEFAULT_ADMIN_ROLE()
-            )
-        );
+    function _updateDelayFromDefault(uint256 newDelay) private {
+        vm.prank(admin);
+        registry.scheduleDelayUpdate(newDelay);
+        vm.warp(block.timestamp + 7 days);
+        vm.prank(admin);
+        registry.executeDelayUpdate(newDelay);
     }
 
-    function _assertMissingGuardianRole(bytes memory callData) private {
+    function _assertMissingRole(bytes32 role, bytes memory callData) private {
         vm.prank(other);
         (bool success, bytes memory revertData) = address(registry).call(callData);
 
         assertFalse(success);
         assertEq(
-            revertData,
-            abi.encodeWithSelector(
-                IAccessControl.AccessControlUnauthorizedAccount.selector, other, registry.GUARDIAN_ROLE()
-            )
+            revertData, abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, other, role)
         );
     }
 

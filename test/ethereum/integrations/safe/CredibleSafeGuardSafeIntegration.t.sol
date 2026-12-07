@@ -163,8 +163,7 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
 
         // `setGuard` is self-authorized, so install it through an owner-signed Safe transaction.
         // Safe 1.4.0+ also run their real GS300 ERC-165 interface check during this call.
-        assertTrue(_setGuard(address(guard)), "guard installation failed");
-        assertEq(_installedGuard(), address(guard), "guard not installed");
+        _setGuard(address(guard));
     }
 
     function _deploySafe(bytes memory initializer) internal virtual returns (address);
@@ -182,164 +181,92 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
 
     function test_executesInCredibleBlock() public {
         registry.markCurrentBlockCredible();
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_execSafeTx(owner, 0, ""));
-
-        assertEq(safe.nonce(), nonceBefore + 1);
+        _assertExecutes(owner, "", CALL);
         assertEq(_installedGuard(), address(guard));
     }
 
     function test_revertsInNonCredibleBlockWithinWindow() public {
         registry.setLastCredibleBlock(block.number - 1);
-
-        uint256 nonceBefore = safe.nonce();
-        bytes memory sig = _signTx(owner, 0, "");
-
-        vm.expectRevert(CredibleSafeGuard.NonCredibleBlock.selector);
-        safe.execTransaction(owner, 0, "", CALL, 0, 0, 0, address(0), payable(address(0)), sig);
-
-        assertEq(safe.nonce(), nonceBefore, "blocked transaction consumed nonce");
+        _assertBlocked(owner, "", CALL, CredibleSafeGuard.NonCredibleBlock.selector);
         assertEq(_installedGuard(), address(guard));
     }
 
     function test_regularTransactionBlockedAtFailOpenThresholdBoundary() public {
         registry.setLastCredibleBlock(block.number - FAIL_OPEN_BLOCK_THRESHOLD);
-
-        uint256 nonceBefore = safe.nonce();
-        bytes memory sig = _signTx(owner, 0, "");
-
-        vm.expectRevert(CredibleSafeGuard.NonCredibleBlock.selector);
-        safe.execTransaction(owner, 0, "", CALL, 0, 0, 0, address(0), payable(address(0)), sig);
-
-        assertEq(safe.nonce(), nonceBefore, "boundary transaction consumed nonce");
+        _assertBlocked(owner, "", CALL, CredibleSafeGuard.NonCredibleBlock.selector);
         assertEq(_installedGuard(), address(guard));
     }
 
     function test_guardRemovalBlockedInNonCredibleBlockWithinWindow() public {
         registry.setLastCredibleBlock(block.number - 1);
-
-        uint256 nonceBefore = safe.nonce();
-        bytes memory data = _setGuardData(address(0));
-        bytes memory sig = _signTx(address(safe), 0, data);
-
-        vm.expectRevert(CredibleSafeGuard.NonCredibleBlock.selector);
-        safe.execTransaction(address(safe), 0, data, CALL, 0, 0, 0, address(0), payable(address(0)), sig);
-
-        assertEq(safe.nonce(), nonceBefore, "blocked removal consumed nonce");
+        _assertBlocked(address(safe), _setGuardData(address(0)), CALL, CredibleSafeGuard.NonCredibleBlock.selector);
         assertEq(_installedGuard(), address(guard), "blocked removal changed guard");
     }
 
     function test_guardRemovalBlockedAtFailOpenThresholdBoundary() public {
         registry.setLastCredibleBlock(block.number - FAIL_OPEN_BLOCK_THRESHOLD);
-
-        uint256 nonceBefore = safe.nonce();
-        bytes memory data = _setGuardData(address(0));
-        bytes memory sig = _signTx(address(safe), 0, data);
-
-        vm.expectRevert(CredibleSafeGuard.NonCredibleBlock.selector);
-        safe.execTransaction(address(safe), 0, data, CALL, 0, 0, 0, address(0), payable(address(0)), sig);
-
-        assertEq(safe.nonce(), nonceBefore, "boundary removal consumed nonce");
+        _assertBlocked(address(safe), _setGuardData(address(0)), CALL, CredibleSafeGuard.NonCredibleBlock.selector);
         assertEq(_installedGuard(), address(guard), "boundary removal changed guard");
     }
 
     function test_ownerSignedGuardRemovalSucceedsAfterFailOpenThreshold() public {
         registry.setLastCredibleBlock(block.number - (FAIL_OPEN_BLOCK_THRESHOLD + 1));
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_setGuard(address(0)), "expired guard removal failed");
-
-        assertEq(safe.nonce(), nonceBefore + 1);
-        assertEq(_installedGuard(), address(0));
+        _setGuard(address(0));
     }
 
     function test_ownerSignedGuardRemovalBeforeExpirySucceedsInCredibleBlock() public {
         registry.markCurrentBlockCredible();
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_setGuard(address(0)), "credible guard removal failed");
-
-        assertEq(safe.nonce(), nonceBefore + 1);
-        assertEq(_installedGuard(), address(0));
+        _setGuard(address(0));
     }
 
     function test_regularTransactionSucceedsAfterFailOpenThreshold() public {
         registry.setLastCredibleBlock(block.number - (FAIL_OPEN_BLOCK_THRESHOLD + 1));
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_execSafeTx(owner, 0, ""));
-
-        assertEq(safe.nonce(), nonceBefore + 1);
+        _assertExecutes(owner, "", CALL);
         assertEq(_installedGuard(), address(guard));
     }
 
     function test_failsOpenWhenCredibilityReadReverts() public {
         vm.mockCallRevert(address(registry), abi.encodePacked(credibilitySelector), "registry unavailable");
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_execSafeTx(owner, 0, ""));
-        assertEq(safe.nonce(), nonceBefore + 1);
+        _assertExecutes(owner, "", CALL);
     }
 
     function test_canRemoveGuardWhenRegistryReadReverts() public {
         vm.mockCallRevert(address(registry), abi.encodePacked(credibilitySelector), "registry unavailable");
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_setGuard(address(0)), "recovery removal failed");
-
-        assertEq(safe.nonce(), nonceBefore + 1);
-        assertEq(_installedGuard(), address(0));
+        _setGuard(address(0));
     }
 
     function test_failsOpenWhenCredibilityReadIsMalformed() public {
         _mockMalformedCredibilityRead();
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_execSafeTx(owner, 0, ""));
-        assertEq(safe.nonce(), nonceBefore + 1);
+        _assertExecutes(owner, "", CALL);
     }
 
     function test_canRemoveGuardWhenCredibilityReadIsMalformed() public {
         _mockMalformedCredibilityRead();
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_setGuard(address(0)), "malformed-response recovery removal failed");
-
-        assertEq(safe.nonce(), nonceBefore + 1);
-        assertEq(_installedGuard(), address(0));
+        _setGuard(address(0));
     }
 
     function test_failsOpenWhenLastBlockReadReverts() public {
         vm.mockCallRevert(address(registry), abi.encodeWithSignature("lastCredibleBlock()"), "registry unavailable");
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_execSafeTx(owner, 0, ""));
-        assertEq(safe.nonce(), nonceBefore + 1);
+        _assertExecutes(owner, "", CALL);
     }
 
     function test_failsOpenWhenLastBlockReportedInFuture() public {
         registry.setLastCredibleBlock(type(uint256).max);
-
-        uint256 nonceBefore = safe.nonce();
-        assertTrue(_execSafeTx(owner, 0, ""));
-        assertEq(safe.nonce(), nonceBefore + 1);
+        _assertExecutes(owner, "", CALL);
     }
 
     function test_endToEndStallThenRecover() public {
         registry.markCurrentBlockCredible();
-        assertTrue(_execSafeTx(owner, 0, ""));
+        _assertExecutes(owner, "", CALL);
 
         vm.roll(block.number + 10);
-        bytes memory sig = _signTx(owner, 0, "");
-        vm.expectRevert(CredibleSafeGuard.NonCredibleBlock.selector);
-        safe.execTransaction(owner, 0, "", CALL, 0, 0, 0, address(0), payable(address(0)), sig);
+        _assertBlocked(owner, "", CALL, CredibleSafeGuard.NonCredibleBlock.selector);
 
         vm.roll(block.number + FAIL_OPEN_BLOCK_THRESHOLD);
-        assertTrue(_execSafeTx(owner, 0, ""));
+        _assertExecutes(owner, "", CALL);
 
         registry.markCurrentBlockCredible();
-        assertTrue(_execSafeTx(owner, 0, ""));
+        _assertExecutes(owner, "", CALL);
     }
 
     function test_batchesFollowCredibilityAndFailOpen() public {
@@ -359,17 +286,12 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
             for (uint256 i; i < executors.length; ++i) {
                 uint256 firstBefore = first.balance;
                 uint256 secondBefore = second.balance;
-                uint256 nonceBefore = safe.nonce();
                 if (state == 1) {
                     _assertBlocked(executors[i], data, 1, CredibleSafeGuard.NonCredibleBlock.selector);
                     assertEq(first.balance, firstBefore);
                     assertEq(second.balance, secondBefore);
                 } else {
-                    bytes memory sig = _signTx(executors[i], 0, data, 1);
-                    assertTrue(
-                        safe.execTransaction(executors[i], 0, data, 1, 0, 0, 0, address(0), payable(address(0)), sig)
-                    );
-                    assertEq(safe.nonce(), nonceBefore + 1, "one signature set executes the whole batch");
+                    _assertExecutes(executors[i], data, 1);
                     assertEq(first.balance, firstBefore + 1 ether);
                     assertEq(second.balance, secondBefore + 2 ether);
                 }
@@ -381,9 +303,7 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
 
     function test_ownerSigningStoresMessageAndHandlerAccepts() public {
         registry.markCurrentBlockCredible();
-        assertTrue(
-            _execSafeTx(address(safe), 0, abi.encodeWithSignature("setFallbackHandler(address)", signingHandler))
-        );
+        _assertExecutes(address(safe), abi.encodeWithSignature("setFallbackHandler(address)", signingHandler), CALL);
         for (uint256 state; state < 4; ++state) {
             vm.clearMockedCalls();
             registry.setCredibleBlock(block.number, state == 0);
@@ -407,8 +327,7 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
                 assertEq(safe.signedMessages(messageHash), 0);
                 continue;
             }
-            bytes memory sig = _signTx(signingLibrary, 0, data, 1);
-            assertTrue(safe.execTransaction(signingLibrary, 0, data, 1, 0, 0, 0, address(0), payable(address(0)), sig));
+            _assertExecutes(signingLibrary, data, 1);
             assertEq(safe.signedMessages(messageHash), 1);
             // Safe 1.5 removed the legacy bytes overload; all versions expose ERC-1271 bytes32.
             if (keccak256(bytes(_expectedVersion())) != keccak256("1.5.0")) {
@@ -471,7 +390,7 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
             }
             assertEq(_installedGuard(), address(guard));
             if (state != 1) {
-                assertTrue(_execSafeTx(address(target), 0, enable));
+                _assertExecutes(address(target), enable, CALL);
                 assertEq(target.lastModule(), module);
             }
         }
@@ -481,9 +400,9 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
         registry.markCurrentBlockCredible();
         bytes32 slot = 0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5;
         address handler = address(new ModuleSelectorTarget());
-        assertTrue(_execSafeTx(address(safe), 0, abi.encodeWithSignature("setFallbackHandler(address)", handler)));
+        _assertExecutes(address(safe), abi.encodeWithSignature("setFallbackHandler(address)", handler), CALL);
         assertEq(address(uint160(uint256(vm.load(address(safe), slot)))), handler);
-        assertTrue(_execSafeTx(address(safe), 0, abi.encodeWithSignature("setFallbackHandler(address)", address(0))));
+        _assertExecutes(address(safe), abi.encodeWithSignature("setFallbackHandler(address)", address(0)), CALL);
         assertEq(vm.load(address(safe), slot), bytes32(0));
     }
 
@@ -499,21 +418,20 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
     ///      All corruption uses real signed Safe transactions.
     function _assertUnsupportedExistingModule(bool orphan) internal {
         registry.markCurrentBlockCredible();
-        assertTrue(_setGuard(address(0)));
+        _setGuard(address(0));
         address module = address(0xBAD);
         if (orphan) {
             PrecomputedSlotWriter writer = new PrecomputedSlotWriter();
             bytes memory data =
                 abi.encodeCall(writer.write, (keccak256(abi.encode(module, uint256(1))), bytes32(uint256(1))));
-            bytes memory sig = _signTx(address(writer), 0, data, 1);
-            assertTrue(safe.execTransaction(address(writer), 0, data, 1, 0, 0, 0, address(0), payable(address(0)), sig));
+            _assertExecutes(address(writer), data, 1);
         } else {
-            assertTrue(_execSafeTx(address(safe), 0, abi.encodeWithSignature("enableModule(address)", module)));
+            _assertExecutes(address(safe), abi.encodeWithSignature("enableModule(address)", module), CALL);
         }
         assertTrue(safe.isModuleEnabled(module));
         (address[] memory modules,) = safe.getModulesPaginated(address(1), 1);
         assertEq(modules.length, orphan ? 0 : 1);
-        assertTrue(_setGuard(address(guard)));
+        _setGuard(address(guard));
         registry.setCredibleBlock(block.number, false);
         assertFalse(guard.isCurrentBlockAllowed());
 
@@ -533,37 +451,29 @@ abstract contract CredibleSafeGuardSafeIntegrationTest is Test {
 
     function _assertBlocked(address to, bytes memory data, uint8 operation, bytes4 errorSelector) internal {
         uint256 nonceBefore = safe.nonce();
-        bytes memory sig = _signTx(to, 0, data, operation);
+        bytes memory sig = _signTx(to, data, operation);
         vm.expectRevert(errorSelector);
         safe.execTransaction(to, 0, data, operation, 0, 0, 0, address(0), payable(address(0)), sig);
-        assertEq(safe.nonce(), nonceBefore);
+        assertEq(safe.nonce(), nonceBefore, "blocked transaction consumed nonce");
     }
 
-    /// @dev Signs a single-owner Safe transaction (CALL, no gas refund) over the current nonce.
-    function _signTx(address to, uint256 value, bytes memory data) internal view returns (bytes memory) {
-        return _signTx(to, value, data, CALL);
-    }
-
-    function _signTx(address to, uint256 value, bytes memory data, uint8 operation)
-        internal
-        view
-        returns (bytes memory)
-    {
-        bytes32 txHash = safe.getTransactionHash(
-            to, value, data, operation, 0, 0, 0, address(0), address(0), safe.nonce()
-        );
+    /// @dev Signs a single-owner Safe transaction (no value or gas refund) over the current nonce.
+    function _signTx(address to, bytes memory data, uint8 operation) internal view returns (bytes memory) {
+        bytes32 txHash = safe.getTransactionHash(to, 0, data, operation, 0, 0, 0, address(0), address(0), safe.nonce());
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(ownerPk, txHash);
         return abi.encodePacked(r, s, v);
     }
 
-    /// @dev Signs and submits a Safe transaction; reverts bubble up to the caller.
-    function _execSafeTx(address to, uint256 value, bytes memory data) internal returns (bool) {
-        bytes memory sig = _signTx(to, value, data);
-        return safe.execTransaction(to, value, data, CALL, 0, 0, 0, address(0), payable(address(0)), sig);
+    function _assertExecutes(address to, bytes memory data, uint8 operation) internal {
+        uint256 nonceBefore = safe.nonce();
+        bytes memory sig = _signTx(to, data, operation);
+        assertTrue(safe.execTransaction(to, 0, data, operation, 0, 0, 0, address(0), payable(address(0)), sig));
+        assertEq(safe.nonce(), nonceBefore + 1, "successful transaction must consume one nonce");
     }
 
-    function _setGuard(address newGuard) internal returns (bool) {
-        return _execSafeTx(address(safe), 0, _setGuardData(newGuard));
+    function _setGuard(address newGuard) internal {
+        _assertExecutes(address(safe), _setGuardData(newGuard), CALL);
+        assertEq(_installedGuard(), newGuard, "unexpected guard after owner transaction");
     }
 
     function _setGuardData(address newGuard) internal pure returns (bytes memory) {
