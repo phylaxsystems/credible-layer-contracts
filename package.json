@@ -2,7 +2,10 @@
   "name": "@phylax-systems/credible-layer-contracts",
   "description": "Smart contracts for the Credible Layer protocol",
   "version": "0.4.0",
-  "license": "",
+  "license": "BUSL-1.1",
+  "dependencies": {
+    "@openzeppelin-v5.6.1/contracts": "npm:@openzeppelin/contracts@5.6.1"
+  },
   "author": {
     "name": "Phylax Systems",
     "url": "https://phylax.systems"
@@ -10,8 +13,12 @@
   "files": [
     "artifacts",
     "src",
+    "docs",
     "CHANGELOG.md",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "licenses",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "prepare": "./shell/create_artifacts.sh",
@@ -20,7 +27,9 @@
     "build": "forge build",
     "deploy:wizard": "./shell/deploy_wizard.sh",
     "format": "forge fmt",
-    "clean": "forge clean"
+    "clean": "forge clean",
+    "test:registry": "forge test --match-path 'test/ethereum/**'",
+    "format:check": "forge fmt --check"
   },
   "repository": {
     "type": "git",

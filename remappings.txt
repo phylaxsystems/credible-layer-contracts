@@ -1,0 +1,5 @@
+@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/
+@openzeppelin-v5.6.1/contracts/=lib/openzeppelin-contracts-v5.6.1/contracts/
+credible-std/=lib/credible-std/src/
+forge-std/=lib/forge-std/src/
+solady/=lib/solady/src/

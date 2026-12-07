@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: BUSL-1.1
 //! Alloy bindings for the Credible Layer protocol contracts.
 //!
 //! Versioned ABI snapshots are generated from canonical Solidity interfaces by

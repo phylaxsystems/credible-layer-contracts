@@ -86,3 +86,14 @@ cp "${INTERFACES}/IStateOracleV1.json" "${RUST_BINDINGS_ABI}/IStateOracleV1.json
 echo "Synced IStateOracleV1 ABI to ${RUST_BINDINGS_ABI}/IStateOracleV1.json"
 cp "${INTERFACES}/IStateOracleV2.json" "${RUST_BINDINGS_ABI}/IStateOracleV2.json"
 echo "Synced IStateOracleV2 ABI to ${RUST_BINDINGS_ABI}/IStateOracleV2.json"
+
+# Registry ABIs come from the same root build as StateOracle.
+# Keep literal extract_abi calls: check_abi.sh reads this publication list.
+REGISTRY_ARTIFACTS="${ARTIFACTS}/registry"
+mkdir -p "${REGISTRY_ARTIFACTS}" "${REGISTRY_ARTIFACTS}/interfaces"
+extract_abi "$ROOT_DIR/out/CredibleRegistry.sol/CredibleRegistry.json" "${REGISTRY_ARTIFACTS}"
+extract_abi "$ROOT_DIR/out/CredibleBlockGuard.sol/CredibleBlockGuard.json" "${REGISTRY_ARTIFACTS}"
+extract_abi "$ROOT_DIR/out/CredibleProxy.sol/CredibleProxy.json" "${REGISTRY_ARTIFACTS}"
+extract_abi "$ROOT_DIR/out/CredibleSafeGuard.sol/CredibleSafeGuard.json" "${REGISTRY_ARTIFACTS}"
+extract_abi "$ROOT_DIR/out/ICredibleRegistry.sol/ICredibleRegistry.json" "${REGISTRY_ARTIFACTS}/interfaces"
+extract_abi "$ROOT_DIR/out/IInitialProtocolManager.sol/IInitialProtocolManager.json" "${REGISTRY_ARTIFACTS}/interfaces"
