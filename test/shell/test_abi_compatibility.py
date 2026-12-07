@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -18,16 +19,19 @@ class AbiCompatibilityTest(unittest.TestCase):
             (repo / "shell").mkdir()
             for name in ("check_abi.sh", "create_artifacts.sh"):
                 shutil.copy2(ROOT / "shell" / name, repo / "shell" / name)
+            # Adding an export must not require a parallel edit to the fixture inventory.
+            publisher = repo / "shell" / "create_artifacts.sh"
+            publisher.write_text(publisher.read_text() + '\nextract_abi '
+                                 '"$ROOT_DIR/out/InventoryProbe.sol/InventoryProbe.json" "${ARTIFACTS}"\n')
             (repo / "foundry.toml").write_text('[profile.default]\nsolc = "0.8.20"\n')
             (repo / ".gitignore").write_text("out/\ncache/\n")
-            contracts = (
-                "StateOracle", "AdminVerifierOwner", "DAVerifierECDSA", "IBatch",
-                "IDAVerifier", "IAdminVerifier", "IStateOracleV1", "IStateOracleV2",
-                "AdminVerifierRegistry", "AdminVerifierWhitelist", "CredibleRegistry",
-                "CredibleBlockGuard", "CredibleProxy", "CredibleSafeGuard",
-                "ICredibleRegistry", "IInitialProtocolManager",
-            )
-            for name in contracts:
+            contracts = set(re.findall(
+                r'^extract_abi "\$ROOT_DIR/out/[^/]+\.sol/([A-Za-z0-9_]+)\.json"',
+                publisher.read_text(), re.MULTILINE,
+            ))
+            self.assertIn("ICredibleRegistry", contracts)
+            # The ABI checker also covers this unpublished operational contract.
+            for name in sorted(contracts | {"AdminVerifierWhitelist"}):
                 (repo / "src" / f"{name}.sol").write_text(
                     f"pragma solidity 0.8.20;\ninterface {name} {{\n"
                     "function lastCredibleBlock() external view returns (uint256);\n}\n"
