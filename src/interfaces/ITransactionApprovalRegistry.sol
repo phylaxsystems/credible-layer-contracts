@@ -16,6 +16,10 @@ pragma solidity ^0.8.28;
 ///      The remaining fields come from the outer transaction (`ph.getTxObject()` in the assertion): `from` and `to`
 ///      are addresses, `value` is uint256 in wei, and `input` is the full calldata, including any selector and leading zeros.
 ///
+///      V1 excludes transactions with a missing or zero recipient. The dApp must not prepare an approval for either.
+///      `ph.getTxObject()` reports `to == address(0)` for both contract creation and calls to address zero.
+///      In that case the assertion must skip both exact-sender and open-sender lookups and run its normal checks.
+///
 ///      inputHash   = keccak256(input)
 ///      exactDigest = keccak256(abi.encode(bytes8("EXACT_V1"), chainId, from, to, value, inputHash))
 ///      openDigest  = keccak256(abi.encode(bytes8("OPEN_V1"),  chainId,       to, value, inputHash))
