@@ -1,0 +1,7 @@
+{
+  "name": "credible-contracts-package-verifier",
+  "private": true,
+  "dependencies": {
+    "solc": "0.8.20"
+  }
+}

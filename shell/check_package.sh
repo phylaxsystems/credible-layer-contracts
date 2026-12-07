@@ -47,6 +47,11 @@ package_path="$(realpath "$1")"
 consumer=$(mktemp -d)
 trap 'rm -rf "$consumer"' EXIT
 npm install --prefix "$consumer" --ignore-scripts --no-package-lock --no-audit --no-fund "$package_path" >/dev/null
+# Keep compiler tooling separate from the consumer and install its exact dependency tree.
+verifier="$consumer/verifier"
+mkdir -p "$verifier"
+cp "$(dirname "${BASH_SOURCE[0]}")/package-verifier/"package*.json "$verifier/"
+npm ci --prefix "$verifier" --ignore-scripts --no-audit --no-fund >/dev/null
 cat > "$consumer/Consumer.sol" <<'EOF'
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.20;
@@ -55,6 +60,6 @@ import {CredibleBlockGuard} from "@phylax-systems/credible-layer-contracts/src/e
 import {CredibleSafeGuard} from "@phylax-systems/credible-layer-contracts/src/ethereum/integrations/CredibleSafeGuard.sol";
 import {CredibleProxy} from "@phylax-systems/credible-layer-contracts/src/ethereum/integrations/CredibleProxy.sol";
 EOF
-npx --yes --package=solc@0.8.20 solcjs --base-path "$consumer" \
+"$verifier/node_modules/.bin/solcjs" --base-path "$consumer" \
   --include-path "$consumer/node_modules" --optimize --bin --output-dir "$consumer/out" "$consumer/Consumer.sol"
 echo "Verified core and registry npm package contents."
