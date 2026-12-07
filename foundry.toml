@@ -46,11 +46,6 @@ no_match_test = "invariant_*"
 via_ir = false
 
 # Credible cheatcode suites run with PCL, outside Forge's default test discovery.
-[profile.assertion-adapter-pcl]
-test = "test-pcl/ethereum/assertion-adapter"
-out = "out/assertion-adapter-pcl"
-cache_path = "cache/assertion-adapter-pcl"
-
 [profile.safe-signing-pcl]
 test = "test-pcl/ethereum/safe-signing"
 out = "out/safe-signing-pcl"

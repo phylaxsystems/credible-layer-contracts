@@ -71,8 +71,6 @@ marker unless their consumer's existing fail-open or caller-bypass policy allows
 
 This repository is also the authoritative source for its on-chain registry integrations:
 
-- [Assertion integration: Assertion adopter](ASSERTION_ADOPTER.md) explains how protocol hooks
-  can add assertions without changing upstream contracts.
 - [Protocol integration: CredibleBlockGuard](PROTOCOL_GUARD.md) documents the released
   generic guard, its same-block marker ordering, default ten-block strict fail-open threshold,
   readiness check, and application-managed caller bypass.
@@ -161,13 +159,6 @@ FOUNDRY_PROFILE=safe-guard forge test --match-path test/ethereum/integrations/sa
 ```
 
 Run the [complete live harness checks](PROTOCOL_GUARD.md#live-harness-checks) separately.
-
-Focused assertion adopter checks:
-
-```shell
-forge test --match-path test/ethereum/integrations/AssertionAdapter.t.sol
-FOUNDRY_PROFILE=assertion-adapter-pcl pcl test
-```
 
 ---
 

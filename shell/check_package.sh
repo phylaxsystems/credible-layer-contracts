@@ -26,16 +26,15 @@ require_file docs/ethereum/SAFE_GUARD.md
 require_file docs/ethereum/PROTOCOL_GUARD.md
 require_file src/ethereum/CredibleRegistry.sol
 require_file src/ethereum/interfaces/ICredibleRegistry.sol
-require_file src/ethereum/integrations/interfaces/IAssertionAdapter.sol
 require_file src/interfaces/IInitialProtocolManager.sol
-for contract in CredibleBlockGuard CredibleProxy CredibleSafeGuard AssertionAdapter; do
+for contract in CredibleBlockGuard CredibleProxy CredibleSafeGuard; do
   require_file "src/ethereum/integrations/${contract}.sol"
 done
-for contract in CredibleRegistry CredibleBlockGuard CredibleProxy CredibleSafeGuard AssertionAdapter; do
+for contract in CredibleRegistry CredibleBlockGuard CredibleProxy CredibleSafeGuard; do
   require_file "artifacts/registry/${contract}.json"
   tar -xOzf "$1" "package/artifacts/registry/${contract}.json" | jq -e 'type == "array" and length > 0' >/dev/null
 done
-for interface in ICredibleRegistry IAssertionAdapter IInitialProtocolManager; do
+for interface in ICredibleRegistry IInitialProtocolManager; do
   require_file "artifacts/registry/interfaces/${interface}.json"
 done
 if grep -Eq '^package/(registry/)?(lib|cache|out|broadcast|safe-guard-output)/|/\.env($|\.)' <<< "$entries"; then
@@ -55,7 +54,6 @@ import {CredibleRegistry} from "@phylax-systems/credible-layer-contracts/src/eth
 import {CredibleBlockGuard} from "@phylax-systems/credible-layer-contracts/src/ethereum/integrations/CredibleBlockGuard.sol";
 import {CredibleSafeGuard} from "@phylax-systems/credible-layer-contracts/src/ethereum/integrations/CredibleSafeGuard.sol";
 import {CredibleProxy} from "@phylax-systems/credible-layer-contracts/src/ethereum/integrations/CredibleProxy.sol";
-import {AssertionAdapter} from "@phylax-systems/credible-layer-contracts/src/ethereum/integrations/AssertionAdapter.sol";
 EOF
 npx --yes --package=solc@0.8.20 solcjs --base-path "$consumer" \
   --include-path "$consumer/node_modules" --optimize --bin --output-dir "$consumer/out" "$consumer/Consumer.sol"

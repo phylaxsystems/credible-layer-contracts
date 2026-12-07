@@ -95,7 +95,5 @@ extract_abi "$ROOT_DIR/out/CredibleRegistry.sol/CredibleRegistry.json" "${REGIST
 extract_abi "$ROOT_DIR/out/CredibleBlockGuard.sol/CredibleBlockGuard.json" "${REGISTRY_ARTIFACTS}"
 extract_abi "$ROOT_DIR/out/CredibleProxy.sol/CredibleProxy.json" "${REGISTRY_ARTIFACTS}"
 extract_abi "$ROOT_DIR/out/CredibleSafeGuard.sol/CredibleSafeGuard.json" "${REGISTRY_ARTIFACTS}"
-extract_abi "$ROOT_DIR/out/AssertionAdapter.sol/AssertionAdapter.json" "${REGISTRY_ARTIFACTS}"
 extract_abi "$ROOT_DIR/out/ICredibleRegistry.sol/ICredibleRegistry.json" "${REGISTRY_ARTIFACTS}/interfaces"
-extract_abi "$ROOT_DIR/out/IAssertionAdapter.sol/IAssertionAdapter.json" "${REGISTRY_ARTIFACTS}/interfaces"
 extract_abi "$ROOT_DIR/out/IInitialProtocolManager.sol/IInitialProtocolManager.json" "${REGISTRY_ARTIFACTS}/interfaces"

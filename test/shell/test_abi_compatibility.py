@@ -24,8 +24,8 @@ class AbiCompatibilityTest(unittest.TestCase):
                 "StateOracle", "AdminVerifierOwner", "DAVerifierECDSA", "IBatch",
                 "IDAVerifier", "IAdminVerifier", "IStateOracleV1", "IStateOracleV2",
                 "AdminVerifierRegistry", "AdminVerifierWhitelist", "CredibleRegistry",
-                "CredibleBlockGuard", "CredibleProxy", "CredibleSafeGuard", "AssertionAdapter",
-                "ICredibleRegistry", "IAssertionAdapter", "IInitialProtocolManager",
+                "CredibleBlockGuard", "CredibleProxy", "CredibleSafeGuard",
+                "ICredibleRegistry", "IInitialProtocolManager",
             )
             for name in contracts:
                 (repo / "src" / f"{name}.sol").write_text(

@@ -4,7 +4,7 @@
 
 - Standardize first-party code and package metadata on BUSL-1.1; preserve third-party licenses.
 
-- Consolidate CredibleRegistry and its block guard, proxy, Safe guard, and assertion adapter into
+- Consolidate CredibleRegistry and its block guard, proxy, and Safe guard into
   the shared `src/`, `src/interfaces/`, `test/`, and `script/` Foundry project, preserving
   compiler settings, production dependency pins, and public interfaces.
 - Add registry Foundry, Safe compatibility, PCL, and live Anvil checks to contracts CI.

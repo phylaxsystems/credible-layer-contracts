@@ -31,8 +31,8 @@ jobs:
           bash examples/ethereum/protocol-guard/test/test-string-state.sh
           bash examples/ethereum/protocol-guard/test/test-snapshot-reset.sh
 
-  assertion-adapter-pcl:
-    name: Assertion adapter PCL
+  safe-protection-pcl:
+    name: Safe protection PCL
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -50,9 +50,6 @@ jobs:
           tar -xzf pcl.tar.gz
           sudo install pcl/pcl /usr/local/bin/pcl
           pcl --version
-
-      - name: Run assertion adapter PCL tests
-        run: FOUNDRY_PROFILE=assertion-adapter-pcl pcl test -vvv
 
       - name: Run Safe singleton consumer regressions
         run: RUST_MIN_STACK=16777216 FOUNDRY_PROFILE=safe-singleton-pcl pcl test -vvv

@@ -1,7 +1,7 @@
 # Registry migration
 
 This project was imported from `phylaxsystems/credible-registry` at
-`d8e9ba1f89ea6e23aad228a629bc38766afb681b`. Only the current tracked project files and exact
+`d8e9ba1f89ea6e23aad228a629bc38766afb681b`. Only the selected tracked project files and exact
 public dependency commits were imported; private repository history was not copied.
 
 ## Import path changes
@@ -15,9 +15,7 @@ Foundry, or `@phylax-systems/credible-layer-contracts/` for npm. Then update the
 | `src/CredibleBlockGuard.sol` | `src/ethereum/integrations/CredibleBlockGuard.sol` |
 | `src/CredibleSafeGuard.sol` | `src/ethereum/integrations/CredibleSafeGuard.sol` |
 | `src/CredibleProxy.sol` | `src/ethereum/integrations/CredibleProxy.sol` |
-| `src/AssertionAdapter.sol` | `src/ethereum/integrations/AssertionAdapter.sol` |
 | `src/ICredibleRegistry.sol` | `src/ethereum/interfaces/ICredibleRegistry.sol` |
-| `src/IAssertionAdapter.sol` | `src/ethereum/integrations/interfaces/IAssertionAdapter.sol` |
 | `src/IInitialProtocolManager.sol` | `src/interfaces/IInitialProtocolManager.sol` |
 
 A prefix-only remapping is insufficient. Existing StateOracle paths are unchanged; the shared
@@ -48,8 +46,8 @@ import {ICredibleRegistry} from "credible-layer-contracts/src/ethereum/interface
 ```
 
 Keep the versioned OpenZeppelin alias separate from your application's existing OpenZeppelin
-dependency. `CredibleRegistry` and `AssertionAdapter` require Solidity 0.8.20; consumer compilation
-units importing them must be compatible with that exact version. This repository's multi-compiler
+dependency. `CredibleRegistry` requires Solidity 0.8.20; consumer compilation
+units importing it must be compatible with that exact version. This repository's multi-compiler
 configuration is not a requirement to replace your application's configuration wholesale.
 
 ### npm consumers
@@ -75,7 +73,7 @@ include Git submodules or runnable tests/scripts; use the Git checkout for devel
 
 - Run all builds, tests, deployments, and examples from the repository root.
 - Registry ABIs are published under `artifacts/registry/` in the shared npm package.
-- Existing deployed addresses, roles, storage slots, and public interfaces are unaffected.
+- The retained contracts' deployed addresses, roles, storage slots, and public interfaces are unaffected.
 - Registry deployment entrypoints live in `script/ethereum/`; StateOracle's existing
   entrypoints stay in `script/`. Environment variables and broadcast filenames are unchanged.
 - Ethereum tests live in `test/ethereum/` and `test-pcl/ethereum/`; integration guides and
@@ -84,7 +82,7 @@ include Git submodules or runnable tests/scripts; use the Git checkout for devel
 One `foundry.toml` preserves compiler and optimizer settings through compilation restrictions,
 including the Safe compatibility matrix and PCL profiles. Production dependency revisions are
 retained in `lib/`; both suites now share the existing root forge-std pin. Solidity changes cover
-import paths, formatting, license headers and documentation corrections, not contract logic.
+import paths, formatting, license headers and documentation corrections, not retained contract logic.
 Source paths and metadata changes mean rebuilt bytecode is not
 byte-for-byte identical to earlier deployments.
 
