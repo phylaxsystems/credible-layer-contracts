@@ -64,6 +64,7 @@ mkdir -p "$ARTIFACTS" \
 extract_abi "$ROOT_DIR/out/StateOracle.sol/StateOracle.json" "${ARTIFACTS}"
 extract_abi "$ROOT_DIR/out/AdminVerifierOwner.sol/AdminVerifierOwner.json" "${ARTIFACTS}"
 extract_abi "$ROOT_DIR/out/DAVerifierECDSA.sol/DAVerifierECDSA.json" "${ARTIFACTS}"
+extract_abi "$ROOT_DIR/out/TransactionApprovalRegistry.sol/TransactionApprovalRegistry.json" "${ARTIFACTS}"
 
 # Extract ABIs for interfaces
 INTERFACES="${ARTIFACTS}/interfaces"
@@ -72,6 +73,7 @@ extract_abi "$ROOT_DIR/out/IDAVerifier.sol/IDAVerifier.json" "${INTERFACES}"
 extract_abi "$ROOT_DIR/out/IAdminVerifier.sol/IAdminVerifier.json" "${INTERFACES}"
 extract_abi "$ROOT_DIR/out/IStateOracleV1.sol/IStateOracleV1.json" "${INTERFACES}"
 extract_abi "$ROOT_DIR/out/IStateOracleV2.sol/IStateOracleV2.json" "${INTERFACES}"
+extract_abi "$ROOT_DIR/out/ITransactionApprovalRegistry.sol/ITransactionApprovalRegistry.json" "${INTERFACES}"
 
 # Extract ABIs for libraries
 LIBRARIES="${ARTIFACTS}/libraries"
