@@ -52,6 +52,9 @@ consult it. The dApp and assertion compute the digest as described in
 [ITransactionApprovalRegistry](src/interfaces/ITransactionApprovalRegistry.sol). The assertion enforces the USDC
 ceiling on each transaction. Reading an approval does not consume it: it remains valid until revoked or expired.
 
+The [V1 test vector](src/approvals/transaction-approval-v1.json) gives both expected digests for the same
+transaction. dApp and assertion tests can load it from the contracts package to check their encoders.
+
 ### Protocol Admin Verification
 
 The Protocol Admin Verification interface allows for methods to verify who the rightful admin

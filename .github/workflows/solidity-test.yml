@@ -82,6 +82,8 @@ jobs:
       - name: Build contracts
         id: build
         run: forge build
+      - name: Check shared transaction approval digests
+        run: python3 test/shell/test_transaction_approval_vector.py
 
       # The ABI the change has to stay compatible with: for a pull request the
       # commit it branched from, for a push to main the tip before the push.
