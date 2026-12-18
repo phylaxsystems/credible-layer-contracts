@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: BUSL-1.1
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.28;
 
 import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ECDSA} from "solady/utils/ECDSA.sol";
 import {EIP712} from "solady/utils/EIP712.sol";
+
+// Canonical Safe 1.4.1 deployments and their safe-deployments v1.4.1 `canonical` code hashes.
+address constant SAFE_141_PROXY_FACTORY = 0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67;
+/// @dev The SafeL2 singleton, not the L1 `Safe` (0x41675C099F32341bf84BFc5382aF534df5C7461a).
+address constant SAFE_141_L2_SINGLETON = 0x29fcB43b46531BcA003ddC8FCB67FFE91900C762;
+address constant SAFE_141_FALLBACK_HANDLER = 0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99;
+bytes32 constant SAFE_141_PROXY_FACTORY_CODE_HASH = 0x50c3cdc4074750a7a974204a716c999edd37482f907608d960b2b025ee0b3317;
+bytes32 constant SAFE_141_L2_SINGLETON_CODE_HASH = 0xb1f926978a0f44a2c0ec8fe822418ae969bd8c3f18d61e5103100339894f81ff;
+bytes32 constant SAFE_141_FALLBACK_HANDLER_CODE_HASH =
+    0x7c6007a5d711cea8dfd5d91f5940ec29c7f200fe511eb1fc1397b367af3c42f9;
 
 interface ISafeProxyFactory {
     function createProxyWithNonce(address singleton, bytes memory initializer, uint256 saltNonce)
@@ -43,20 +53,20 @@ interface ISafe {
 ///         customer's signer in the same transaction.
 /// @dev A project's Safe address depends only on this contract's address, the canonical Safe 1.4.1
 ///      deployments and the project id. Neither `sender` nor the owner is an input, so rotating them
-///      keeps every predicted address. `sender` is the trust root: it chooses the owner of every Safe
+///      keeps every predicted address. Hand-overs start paused: the owner sets `sender` after
+///      deployment, so the deployer's own address never commits to a sending key. `sender` is the trust root: it chooses the owner of every Safe
 ///      not yet handed over. A claim proves only that the signer holds its key, not that it belongs to
 ///      the project. Claims are chain-scoped while Safe addresses are the same on every chain, so a
 ///      Safe can get a different owner on each chain. Treat a Safe as the customer's only after a
 ///      `SafeHandedOver(projectId, safe, signer)` log from the configured deployer on that chain.
 contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @notice Canonical Safe 1.4.1 deployments.
-    ISafeProxyFactory public constant SAFE_PROXY_FACTORY =
-        ISafeProxyFactory(0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67);
+    ISafeProxyFactory public constant SAFE_PROXY_FACTORY = ISafeProxyFactory(SAFE_141_PROXY_FACTORY);
     /// @notice Canonical SafeL2 1.4.1 singleton (not the L1 `Safe`), used on Ethereum L1 too.
-    address public constant SAFE_SINGLETON = 0x29fcB43b46531BcA003ddC8FCB67FFE91900C762;
-    address public constant SAFE_FALLBACK_HANDLER = 0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99;
+    address public constant SAFE_L2_SINGLETON = SAFE_141_L2_SINGLETON;
+    address public constant SAFE_FALLBACK_HANDLER = SAFE_141_FALLBACK_HANDLER;
 
-    bytes32 public constant SAFE_CLAIM_TYPEHASH = keccak256("SafeClaim(bytes32 projectId,address signer)");
+    bytes32 private constant SAFE_CLAIM_TYPEHASH = keccak256("SafeClaim(bytes32 projectId,address signer)");
 
     address internal constant SENTINEL_OWNERS = address(0x1);
 
@@ -64,16 +74,19 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     ///         the owner of every Safe not yet handed over. `address(0)` disables hand-overs.
     address public sender;
 
+    /// @notice Whether a project's Safe was handed over. Each project is handed over at most once.
+    mapping(bytes32 projectId => bool) public isHandedOver;
+
     event SenderUpdated(address indexed previousSender, address indexed newSender);
     event SafeHandedOver(bytes32 indexed projectId, address indexed safe, address indexed signer);
 
     error UnauthorizedSender(address caller);
     error InvalidClaimSignature();
     error RenounceOwnershipDisabled();
+    error SafeAlreadyHandedOver(bytes32 projectId);
 
-    constructor(address initialOwner, address initialSender) Ownable(initialOwner) {
-        _setSender(initialSender);
-    }
+    /// @dev Hand-overs start paused (`sender` is `address(0)`) until the owner calls `setSender`.
+    constructor(address initialOwner) Ownable(initialOwner) {}
 
     /// @notice Replaces the account allowed to hand over Safes.
     function setSender(address newSender) external onlyOwner {
@@ -89,7 +102,7 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     function predictSafe(bytes32 projectId) public view returns (address) {
         bytes32 salt = keccak256(abi.encodePacked(keccak256(_initializer()), uint256(projectId)));
         bytes32 initCodeHash =
-            keccak256(abi.encodePacked(SAFE_PROXY_FACTORY.proxyCreationCode(), uint256(uint160(SAFE_SINGLETON))));
+            keccak256(abi.encodePacked(SAFE_PROXY_FACTORY.proxyCreationCode(), uint256(uint160(SAFE_L2_SINGLETON))));
         return
             address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), SAFE_PROXY_FACTORY, salt, initCodeHash)))));
     }
@@ -102,12 +115,15 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
 
         bytes32 digest = _hashTypedData(keccak256(abi.encode(SAFE_CLAIM_TYPEHASH, projectId, signer)));
         if (_recover(digest, signature) != signer) revert InvalidClaimSignature();
+        // Safe ownership alone does not stop replay: the customer may make this contract an owner again.
+        if (isHandedOver[projectId]) revert SafeAlreadyHandedOver(projectId);
+        isHandedOver[projectId] = true;
 
         // Anyone may create this Safe through the factory; it is still owned by this contract.
         safe = predictSafe(projectId);
         if (safe.code.length == 0) {
             // forge-lint: disable-next-line(unused-return)
-            SAFE_PROXY_FACTORY.createProxyWithNonce(SAFE_SINGLETON, _initializer(), uint256(projectId));
+            SAFE_PROXY_FACTORY.createProxyWithNonce(SAFE_L2_SINGLETON, _initializer(), uint256(projectId));
         }
 
         // This contract is the Safe's only owner and the caller, so Safe accepts the pre-validated
@@ -133,7 +149,7 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
 
     /// @dev Some wallets return v as 0 or 1; ecrecover needs 27 or 28.
     function _recover(bytes32 digest, bytes calldata signature) private view returns (address) {
-        if (signature.length == 65 && uint8(signature[64]) < 27) {
+        if (signature.length == 65 && uint8(signature[64]) < 2) {
             return ECDSA.recover(digest, uint8(signature[64]) + 27, bytes32(signature[0:32]), bytes32(signature[32:64]));
         }
         return ECDSA.recoverCalldata(digest, signature);

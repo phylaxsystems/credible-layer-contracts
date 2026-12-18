@@ -1,32 +1,28 @@
 // SPDX-License-Identifier: BUSL-1.1
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.28;
 
 import {Vm} from "forge-std/Vm.sol";
+import {
+    SAFE_141_FALLBACK_HANDLER,
+    SAFE_141_FALLBACK_HANDLER_CODE_HASH,
+    SAFE_141_L2_SINGLETON,
+    SAFE_141_L2_SINGLETON_CODE_HASH,
+    SAFE_141_PROXY_FACTORY,
+    SAFE_141_PROXY_FACTORY_CODE_HASH
+} from "../../src/PhylaxSafeDeployer.sol";
 
-/// @notice Canonical Safe 1.4.1 runtime bytecode, as deployed on Ethereum mainnet. Each blob's
-///         keccak256 equals the `codeHash` in safe-deployments v1.4.1 (`canonical`), which
-///         `etchCanonicalSafe141` asserts, so fixtures run the exact code PhylaxSafeDeployer trusts.
+/// @notice Canonical Safe 1.4.1 runtime bytecode, as deployed on Ethereum mainnet. `etch` asserts each
+///         blob's keccak256 equals the safe-deployments v1.4.1 `canonical` code hash.
 library CanonicalSafe141 {
     Vm private constant VM = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
 
-    address internal constant PROXY_FACTORY = 0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67;
-    address internal constant SAFE_L2_SINGLETON = 0x29fcB43b46531BcA003ddC8FCB67FFE91900C762;
-    address internal constant FALLBACK_HANDLER = 0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99;
-
-    bytes32 internal constant PROXY_FACTORY_CODE_HASH =
-        0x50c3cdc4074750a7a974204a716c999edd37482f907608d960b2b025ee0b3317;
-    bytes32 internal constant SAFE_L2_SINGLETON_CODE_HASH =
-        0xb1f926978a0f44a2c0ec8fe822418ae969bd8c3f18d61e5103100339894f81ff;
-    bytes32 internal constant FALLBACK_HANDLER_CODE_HASH =
-        0x7c6007a5d711cea8dfd5d91f5940ec29c7f200fe511eb1fc1397b367af3c42f9;
-
-    function etchCanonicalSafe141() internal {
-        VM.etch(PROXY_FACTORY, PROXY_FACTORY_CODE);
-        VM.etch(SAFE_L2_SINGLETON, SAFE_L2_SINGLETON_CODE);
-        VM.etch(FALLBACK_HANDLER, FALLBACK_HANDLER_CODE);
-        require(PROXY_FACTORY.codehash == PROXY_FACTORY_CODE_HASH, "proxy factory fixture");
-        require(SAFE_L2_SINGLETON.codehash == SAFE_L2_SINGLETON_CODE_HASH, "SafeL2 fixture");
-        require(FALLBACK_HANDLER.codehash == FALLBACK_HANDLER_CODE_HASH, "fallback handler fixture");
+    function etch() internal {
+        VM.etch(SAFE_141_PROXY_FACTORY, PROXY_FACTORY_CODE);
+        VM.etch(SAFE_141_L2_SINGLETON, SAFE_L2_SINGLETON_CODE);
+        VM.etch(SAFE_141_FALLBACK_HANDLER, FALLBACK_HANDLER_CODE);
+        require(SAFE_141_PROXY_FACTORY.codehash == SAFE_141_PROXY_FACTORY_CODE_HASH, "proxy factory fixture");
+        require(SAFE_141_L2_SINGLETON.codehash == SAFE_141_L2_SINGLETON_CODE_HASH, "SafeL2 fixture");
+        require(SAFE_141_FALLBACK_HANDLER.codehash == SAFE_141_FALLBACK_HANDLER_CODE_HASH, "fallback handler fixture");
     }
 
     bytes internal constant PROXY_FACTORY_CODE =

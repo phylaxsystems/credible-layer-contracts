@@ -10,14 +10,8 @@ contract CreateXTestDouble {
         return deployments.length;
     }
 
-    /// @dev Mirrors CreateX's salt guard for the two salt kinds the scripts use.
     function deployCreate2(bytes32 salt, bytes memory initCode) external returns (address deployed) {
-        require(salt[20] == bytes1(0), "cross-chain protection must be disabled");
-
-        // forge-lint: disable-next-line(unsafe-typecast)
-        bytes32 guardedSalt = address(bytes20(salt)) == msg.sender
-            ? keccak256(abi.encode(bytes32(uint256(uint160(msg.sender))), salt))
-            : keccak256(abi.encode(salt));
+        bytes32 guardedSalt = _guard(salt);
         assembly ("memory-safe") {
             deployed := create2(0, add(initCode, 32), mload(initCode), guardedSalt)
         }
@@ -26,13 +20,7 @@ contract CreateXTestDouble {
     }
 
     function deployCreate3(bytes32 salt, bytes memory initCode) external returns (address deployed) {
-        require(salt[20] == bytes1(0), "cross-chain protection must be disabled");
-
-        // The CreateX salt format intentionally stores an address in its first 20 bytes.
-        // forge-lint: disable-next-line(unsafe-typecast)
-        bytes32 guardedSalt = address(bytes20(salt)) == msg.sender
-            ? keccak256(abi.encode(bytes32(uint256(uint160(msg.sender))), salt))
-            : keccak256(abi.encode(salt));
+        bytes32 guardedSalt = _guard(salt);
         bytes memory proxyInitCode = CREATE3_PROXY_INITCODE;
         address proxy;
         assembly ("memory-safe") {
@@ -44,5 +32,16 @@ contract CreateXTestDouble {
         (bool success,) = proxy.call(initCode);
         require(success && deployed.code.length != 0, "CREATE3 deployment failed");
         deployments.push(deployed);
+    }
+
+    /// @dev Mirrors CreateX's salt guard for the two salt kinds the scripts use: permissioned
+    ///      (first 20 bytes = caller) or not, both with cross-chain redeploy protection off.
+    function _guard(bytes32 salt) private view returns (bytes32) {
+        require(salt[20] == bytes1(0), "cross-chain protection must be disabled");
+        // The CreateX salt format intentionally stores an address in its first 20 bytes.
+        // forge-lint: disable-next-line(unsafe-typecast)
+        return address(bytes20(salt)) == msg.sender
+            ? keccak256(abi.encode(bytes32(uint256(uint160(msg.sender))), salt))
+            : keccak256(abi.encode(salt));
     }
 }

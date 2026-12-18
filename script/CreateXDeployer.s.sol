@@ -14,7 +14,6 @@ abstract contract CreateXDeployer {
     string public constant SALT_STATE_ORACLE_PROXY_NAME = "credible-layer-state-oracle-proxy";
     string public constant SALT_STAGING_STATE_ORACLE_NAME = "credible-layer-staging-state-oracle-implementation";
     string public constant SALT_STAGING_STATE_ORACLE_PROXY_NAME = "credible-layer-staging-state-oracle-proxy";
-    string public constant SALT_PHYLAX_SAFE_DEPLOYER_NAME = "credible-layer-phylax-safe-deployer";
 
     ICreateX internal constant CREATE_X = ICreateX(CREATE_X_ADDRESS);
 
@@ -23,8 +22,8 @@ abstract contract CreateXDeployer {
         return CREATE_X.deployCreate3(salt, initCode);
     }
 
-    // Set salt with frontrunning protection, i.e. first 20 bytes = deployer;
-    // 0 byte to switch off cross-chain redeploy protection; 11 bytes salt
+    // First 20 bytes = `sender` for frontrunning protection (only `sender` can deploy), or zero so that
+    // anyone can; 0 byte to switch off cross-chain redeploy protection; 11 bytes salt
     // Details: https://github.com/pcaversaccio/createx#permissioned-deploy-protection-and-cross-chain-redeploy-protection
     function _generateCreateXSalt(address sender, string memory name) internal pure returns (bytes32) {
         return bytes32(abi.encodePacked(sender, hex"00", bytes11(keccak256(bytes(name)))));

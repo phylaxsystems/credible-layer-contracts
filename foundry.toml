@@ -12,6 +12,7 @@ optimizer_runs = 0
 additional_compiler_profiles = [
   { name = "registry", optimizer = true, optimizer_runs = 200, via_ir = false },
   { name = "core", optimizer = false, optimizer_runs = 0, via_ir = false },
+  { name = "safe-deployer", optimizer = false, optimizer_runs = 0, via_ir = false, evm_version = "cancun", bytecode_hash = "None" },
 ]
 compilation_restrictions = [
   { paths = "**", version = "<=0.8.36" },
@@ -20,7 +21,8 @@ compilation_restrictions = [
   { paths = "src/interfaces/{IStateOracle*,IBatch,IAdminVerifier,IDAVerifier}.sol", version = "=0.8.36", optimizer_runs = 0, via_ir = false },
   { paths = "script/{CreateXDeployer.s,ICreateX}.sol", version = "=0.8.36", optimizer_runs = 0, via_ir = false },
   # One pinned build: its init code fixes the CREATE2 address, and tests run the same artifact.
-  { paths = "src/PhylaxSafeDeployer.sol", version = "=0.8.36", optimizer_runs = 0, via_ir = false },
+  # No metadata hash, which would embed the checkout's absolute paths.
+  { paths = "src/PhylaxSafeDeployer.sol", version = "=0.8.36", optimizer_runs = 0, via_ir = false, evm_version = "cancun", bytecode_hash = "None" },
   { paths = "src/ethereum/**", version = "<=0.8.20", optimizer_runs = 200 },
   { paths = "src/interfaces/IInitialProtocolManager.sol", version = "<=0.8.20", optimizer_runs = 200 },
   { paths = "lib/safe-smart-account*/**", version = "<=0.8.20", optimizer_runs = 200 },
@@ -30,9 +32,7 @@ compilation_restrictions = [
 ]
 # Keep storage inspection from invalidating the normal build cache.
 extra_output = ["storageLayout"]
-fs_permissions = [
-  { access = "read-write", path = "./safe-guard-output" },
-]
+fs_permissions = [{ access = "read-write", path = "./safe-guard-output" }]
 
 [profile.ci]
 fuzz = { runs = 10_000 }
