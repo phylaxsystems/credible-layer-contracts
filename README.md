@@ -299,9 +299,15 @@ depends on the deployer address, so settle each environment's owner Safe before 
 address is whitelisted, and record it with the commit.
 
 Before broadcasting, the script requires a known environment, the safe-deployments v1.4.1 code
-hashes at the factory, SafeL2 singleton and fallback handler, an owner that answers `getThreshold()`
-like a Safe, and an empty target address. On a new chain, deploy the owner Safe there first, from its
-original factory, singleton, setup data and salt nonce, so it gets the same address. The script logs
+hashes at the factory, SafeL2 singleton and fallback handler, an owner with code whose `getOwners()`
+and `getThreshold()` show a usable Safe (0 < threshold <= owners), and an empty target address.
+
+The owner Safe must exist at the same address on every chain. Create it with
+`createProxyWithNonce`, not `createChainSpecificProxyWithNonce` (whose address includes the chain
+id), and keep its original setup data and salt nonce. On a new chain, recreate it there first.
+Recreating replays the original setup, so it starts with the original signers and threshold: only
+rely on that address while Phylax controls that original quorum, and check the recreated Safe's
+current owners and threshold (and update them to match the other chains) before using it. The script logs
 the environment, address and owner, and checks the address, `owner()`, `sender() == address(0)`,
 `pendingOwner()` and a `predictSafe` call. Those checks run in Forge's local simulation, not on the
 chain.
@@ -316,12 +322,24 @@ Run it without `--broadcast` to print the address before deploying. Then, before
 or whitelisting:
 
 1. Confirm the creation transaction's receipt. If the script stopped with `DeployerAlreadyDeployed`,
-   someone else deployed the same init code: compare the address with `predictDeployer` instead.
-2. Read the live chain: `owner()` is the owner Safe, `sender()` is `address(0)`, `pendingOwner()` is
-   `address(0)`, and `cast call "$PHYLAX_SAFE_DEPLOYER" "predictSafe(bytes32)" 0x00` succeeds. The
-   build uses `MCOPY`, so a chain without Cancun opcodes deploys an instance whose `predictSafe` and
-   hand-overs fail, and that address cannot be reused.
-3. Have the owner Safe call `setSender(<environment sender>)`.
+   an instance already exists at `predictDeployer`'s address, deployed by someone else or earlier.
+   Its code and owner are the expected ones, but it may have been used: read its `SenderUpdated`,
+   `OwnershipTransferStarted`, `OwnershipTransferred` and `SafeHandedOver` logs since creation, and
+   check `isHandedOver(projectId)` for every project you expect to be fresh. A project handed over
+   once can never be handed over again by that deployer.
+2. Read the live chain, with the RPC you deployed to: `owner()` is the owner Safe, `sender()` and
+   `pendingOwner()` are `address(0)`, and this returns a nonzero address:
+
+   ```sh
+   cast call --rpc-url "$RPC_URL" "$PHYLAX_SAFE_DEPLOYER" "predictSafe(bytes32)(address)" "$(cast to-bytes32 0x00)"
+   ```
+
+   The build uses `MCOPY`, so a chain without Cancun opcodes deploys an instance whose `predictSafe`
+   and hand-overs fail, and that address cannot be reused.
+3. Have the owner Safe call `setSender(<environment sender>)`. Before configuration or whitelisting,
+   confirm a `SenderUpdated(0x0, <environment sender>)` log from this deployer in a mined transaction
+   and read `sender()` on the live chain: a Safe transaction with nonzero `safeTxGas` can succeed
+   while its inner call fails.
 
 Before each deployment, run `test/fork/PhylaxSafeDeployerMainnetFork.t.sol` with
 `ETHEREUM_EXECUTION_HTTPS_RPC_URL` set: it runs the script and one hand-over against the real CreateX
