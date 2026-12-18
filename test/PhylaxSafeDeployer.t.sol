@@ -5,14 +5,14 @@ import {Test} from "forge-std/Test.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ECDSA} from "solady/utils/ECDSA.sol";
 
-import {SafeL2} from "../lib/safe-smart-account/contracts/SafeL2.sol";
-import {Safe} from "../lib/safe-smart-account/contracts/Safe.sol";
-import {SafeProxyFactory} from "../lib/safe-smart-account/contracts/proxies/SafeProxyFactory.sol";
-import {
-    CompatibilityFallbackHandler
-} from "../lib/safe-smart-account/contracts/handler/CompatibilityFallbackHandler.sol";
+import {ISafe, ISafeProxyFactory, PhylaxSafeDeployer} from "../src/PhylaxSafeDeployer.sol";
+import {CanonicalSafe141} from "./utils/CanonicalSafe141.sol";
 
-import {ISafe, PhylaxSafeDeployer} from "../src/PhylaxSafeDeployer.sol";
+interface ISafeOwners {
+    function getOwners() external view returns (address[] memory);
+    function getThreshold() external view returns (uint256);
+    function isOwner(address account) external view returns (bool);
+}
 
 contract PhylaxSafeDeployerTest is Test {
     bytes32 internal constant DOMAIN_TYPEHASH =
@@ -50,10 +50,8 @@ contract PhylaxSafeDeployerTest is Test {
     function setUp() public {
         (signer, signerKey) = makeAddrAndKey("signer");
 
-        // Safe 1.4.1 factory/handler and SafeL2 1.4.1 singleton built from source at its canonical addresses.
-        vm.etch(address(0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67), address(new SafeProxyFactory()).code);
-        vm.etch(address(0x29fcB43b46531BcA003ddC8FCB67FFE91900C762), address(new SafeL2()).code);
-        vm.etch(address(0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99), address(new CompatibilityFallbackHandler()).code);
+        // The canonical Safe 1.4.1 factory, SafeL2 singleton and fallback handler bytecode.
+        CanonicalSafe141.etchCanonicalSafe141();
 
         deployer = new PhylaxSafeDeployer(owner, platformSender);
     }
@@ -104,7 +102,7 @@ contract PhylaxSafeDeployerTest is Test {
         // The hand-over reuses the existing Safe instead of creating it again.
         vm.expectCall(
             address(deployer.SAFE_PROXY_FACTORY()),
-            abi.encodeWithSelector(SafeProxyFactory.createProxyWithNonce.selector),
+            abi.encodeWithSelector(ISafeProxyFactory.createProxyWithNonce.selector),
             0
         );
         address safe = _deploySafe(PROJECT, signer, _sign(signerKey, PROJECT, signer));
@@ -182,6 +180,29 @@ contract PhylaxSafeDeployerTest is Test {
         _expectInvalidClaim(PROJECT, signer, _sign(signerKey, PROJECT, makeAddr("attacker")));
     }
 
+    function test_AcceptsSignatureWithZeroOrOneV() public {
+        bool[2] memory seen;
+        for (uint256 i; !(seen[0] && seen[1]); ++i) {
+            bytes32 projectId = keccak256(abi.encode("project", i));
+            bytes memory signature = _sign(signerKey, projectId, signer);
+            uint8 v = uint8(signature[64]) - 27;
+            if (seen[v]) continue;
+            seen[v] = true;
+            signature[64] = bytes1(v);
+
+            address safe = _deploySafe(projectId, signer, signature);
+            assertEq(safe, deployer.predictSafe(projectId));
+            _assertOnlyOwner(safe, signer);
+        }
+    }
+
+    function test_AcceptsCompactSignature() public {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signerKey, _digest(address(deployer), block.chainid, PROJECT, signer));
+        bytes32 vs = bytes32((uint256(v - 27) << 255) | uint256(s));
+
+        _assertOnlyOwner(_deploySafe(PROJECT, signer, abi.encodePacked(r, vs)), signer);
+    }
+
     function test_RevertWhen_SignatureIsMalformed() public {
         bytes memory signature = _sign(signerKey, PROJECT, signer);
         signature[64] = bytes1(uint8(29));
@@ -246,6 +267,19 @@ contract PhylaxSafeDeployerTest is Test {
         deployer.deploySafe(PROJECT, signer, signature);
     }
 
+    function testFuzz_RevertWhen_AnyoneRenouncesOwnership(address caller) public {
+        vm.expectRevert(PhylaxSafeDeployer.RenounceOwnershipDisabled.selector);
+        vm.prank(caller);
+        deployer.renounceOwnership();
+    }
+
+    function test_RevertWhen_OwnerRenouncesOwnership() public {
+        vm.expectRevert(PhylaxSafeDeployer.RenounceOwnershipDisabled.selector);
+        vm.prank(owner);
+        deployer.renounceOwnership();
+        assertEq(deployer.owner(), owner);
+    }
+
     function testFuzz_RevertWhen_NonOwnerReplacesSender(address caller) public {
         vm.assume(caller != owner);
 
@@ -298,10 +332,10 @@ contract PhylaxSafeDeployerTest is Test {
     }
 
     function _assertOnlyOwner(address safe, address expectedOwner) internal view {
-        address[] memory owners = Safe(payable(safe)).getOwners();
+        address[] memory owners = ISafeOwners(safe).getOwners();
         assertEq(owners.length, 1);
         assertEq(owners[0], expectedOwner);
-        assertEq(Safe(payable(safe)).getThreshold(), 1);
-        assertFalse(Safe(payable(safe)).isOwner(address(deployer)));
+        assertEq(ISafeOwners(safe).getThreshold(), 1);
+        assertFalse(ISafeOwners(safe).isOwner(address(deployer)));
     }
 }

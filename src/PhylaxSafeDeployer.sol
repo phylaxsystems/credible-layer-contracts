@@ -43,12 +43,16 @@ interface ISafe {
 ///         customer's signer in the same transaction.
 /// @dev A project's Safe address depends only on this contract's address, the canonical Safe 1.4.1
 ///      deployments and the project id. Neither `sender` nor the owner is an input, so rotating them
-///      keeps every predicted address.
+///      keeps every predicted address. `sender` is the trust root: it chooses the owner of every Safe
+///      not yet handed over. A claim proves only that the signer holds its key, not that it belongs to
+///      the project. Claims are chain-scoped while Safe addresses are the same on every chain, so a
+///      Safe can get a different owner on each chain. Treat a Safe as the customer's only after a
+///      `SafeHandedOver(projectId, safe, signer)` log from the configured deployer on that chain.
 contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @notice Canonical Safe 1.4.1 deployments.
     ISafeProxyFactory public constant SAFE_PROXY_FACTORY =
         ISafeProxyFactory(0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67);
-    /// @notice Canonical SafeL2 1.4.1 singleton, including on Ethereum L1.
+    /// @notice Canonical SafeL2 1.4.1 singleton (not the L1 `Safe`), used on Ethereum L1 too.
     address public constant SAFE_SINGLETON = 0x29fcB43b46531BcA003ddC8FCB67FFE91900C762;
     address public constant SAFE_FALLBACK_HANDLER = 0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99;
 
@@ -56,7 +60,8 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
 
     address internal constant SENTINEL_OWNERS = address(0x1);
 
-    /// @notice The only account allowed to deploy and hand over Safes. `address(0)` disables hand-overs.
+    /// @notice The only account allowed to deploy and hand over Safes, and so the trust root that picks
+    ///         the owner of every Safe not yet handed over. `address(0)` disables hand-overs.
     address public sender;
 
     event SenderUpdated(address indexed previousSender, address indexed newSender);
@@ -64,6 +69,7 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
 
     error UnauthorizedSender(address caller);
     error InvalidClaimSignature();
+    error RenounceOwnershipDisabled();
 
     constructor(address initialOwner, address initialSender) Ownable(initialOwner) {
         _setSender(initialSender);
@@ -72,6 +78,11 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @notice Replaces the account allowed to hand over Safes.
     function setSender(address newSender) external onlyOwner {
         _setSender(newSender);
+    }
+
+    /// @notice Always reverts: without an owner, `sender` could never be rotated or paused again.
+    function renounceOwnership() public pure override {
+        revert RenounceOwnershipDisabled();
     }
 
     /// @notice The Safe address for a project. It is known before the customer's signer is.
@@ -84,12 +95,13 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     }
 
     /// @notice Creates the project's Safe if needed and makes `signer` its only owner.
-    /// @param signature The signer's EIP-712 `SafeClaim` signature over this project, chain and contract.
+    /// @param signature The signer's EIP-712 `SafeClaim` signature over this project, chain and contract:
+    ///        65-byte `r,s,v` with v of 0, 1, 27 or 28, or 64-byte EIP-2098. ERC-1271 is not supported.
     function deploySafe(bytes32 projectId, address signer, bytes calldata signature) external returns (address safe) {
         if (msg.sender != sender) revert UnauthorizedSender(msg.sender);
 
         bytes32 digest = _hashTypedData(keccak256(abi.encode(SAFE_CLAIM_TYPEHASH, projectId, signer)));
-        if (ECDSA.recoverCalldata(digest, signature) != signer) revert InvalidClaimSignature();
+        if (_recover(digest, signature) != signer) revert InvalidClaimSignature();
 
         // Anyone may create this Safe through the factory; it is still owned by this contract.
         safe = predictSafe(projectId);
@@ -117,6 +129,14 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
 
         // forge-lint: disable-next-line(reentrancy-events)
         emit SafeHandedOver(projectId, safe, signer);
+    }
+
+    /// @dev Some wallets return v as 0 or 1; ecrecover needs 27 or 28.
+    function _recover(bytes32 digest, bytes calldata signature) private view returns (address) {
+        if (signature.length == 65 && uint8(signature[64]) < 27) {
+            return ECDSA.recover(digest, uint8(signature[64]) + 27, bytes32(signature[0:32]), bytes32(signature[32:64]));
+        }
+        return ECDSA.recoverCalldata(digest, signature);
     }
 
     function _setSender(address newSender) private {
