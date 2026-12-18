@@ -10,9 +10,12 @@
 - Add registry Foundry, Safe compatibility, PCL, and live Anvil checks to contracts CI.
 - Include registry sources, guides, license, and ABIs in the existing release package.
 - Add `PhylaxSafeDeployer`, which creates a project's Safe 1.4.1 at a precomputed address and
-  hands it to the customer's signer, and its deterministic CreateX deployment script. Each of
+  hands it to the customer's signer, and its CreateX CREATE2 deployment script. Each of
   `ethereum-staging`, `ethereum-production`, `linea-staging` and `linea-production` gets its own
-  deployer address from an environment-specific salt.
+  deployer address from an environment-specific salt; the address also commits to the pinned build
+  and the constructor owner and sender. The script checks its inputs and the canonical Safe 1.4.1
+  code hashes before broadcasting. `renounceOwnership` is disabled, and claim signatures with v of
+  0 or 1 are accepted.
 
 
 ## 0.4.0
