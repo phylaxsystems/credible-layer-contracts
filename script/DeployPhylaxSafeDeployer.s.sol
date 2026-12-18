@@ -94,10 +94,15 @@ contract DeployPhylaxSafeDeployer is Script, CreateXDeployer {
         return abi.encodePacked(type(PhylaxSafeDeployer).creationCode, abi.encode(owner));
     }
 
-    /// @dev The owner must answer as a Safe with a threshold, not be an EOA, a typo or other code.
+    /// @dev The owner must be a usable Safe: code, owners, and 0 < threshold <= owners. This rejects EOAs,
+    ///      typos, precompiles, other code and the singleton itself (threshold 1 with no owners).
     function _checkOwnerIsSafe(address owner) private view {
-        (bool success, bytes memory threshold) = owner.staticcall(abi.encodeWithSignature("getThreshold()"));
-        if (!success || threshold.length != 32 || abi.decode(threshold, (uint256)) == 0) revert OwnerIsNotSafe(owner);
+        if (owner.code.length == 0) revert OwnerIsNotSafe(owner);
+        (bool thresholdOk, bytes memory threshold) = owner.staticcall(abi.encodeWithSignature("getThreshold()"));
+        (bool ownersOk, bytes memory owners) = owner.staticcall(abi.encodeWithSignature("getOwners()"));
+        if (!thresholdOk || !ownersOk || threshold.length != 32 || owners.length < 64) revert OwnerIsNotSafe(owner);
+        uint256 required = abi.decode(threshold, (uint256));
+        if (required == 0 || required > abi.decode(owners, (address[])).length) revert OwnerIsNotSafe(owner);
     }
 
     function _checkCode(address account, bytes32 expected) private view {

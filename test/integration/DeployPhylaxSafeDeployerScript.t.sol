@@ -13,6 +13,10 @@ import {CanonicalSafe141} from "../utils/CanonicalSafe141.sol";
 import {CreateXTestDouble} from "../utils/CreateXTestDouble.sol";
 import {PhylaxSafeDeployerTestBase} from "../utils/PhylaxSafeDeployerTestBase.sol";
 
+interface ISafeThreshold {
+    function getThreshold() external view returns (uint256);
+}
+
 contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
     string internal constant ENVIRONMENT = "ethereum-staging";
 
@@ -102,7 +106,7 @@ contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
         address expected = _expectedAddress(ENVIRONMENT, owner);
         address attacker = makeAddr("attacker");
 
-        // Anyone, including a former broadcaster, can use the salt, but only with other init code.
+        // Anyone can use the salt, but other constructor arguments give another address.
         vm.prank(broadcaster);
         address attackerDeployment = CreateXTestDouble(CREATE_X_ADDRESS)
             .deployCreate2(
@@ -126,7 +130,12 @@ contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
     function test_RevertWhen_OwnerIsNotSafe() public {
         address stopOnly = makeAddr("stopOnly");
         vm.etch(stopOnly, hex"00");
-        address[3] memory owners = [makeAddr("eoaOwner"), stopOnly, SAFE_141_FALLBACK_HANDLER];
+        // The singleton's constructor leaves threshold 1 (slot 4) and no owners; the fixture etches runtime only.
+        vm.store(SAFE_141_L2_SINGLETON, bytes32(uint256(4)), bytes32(uint256(1)));
+        assertEq(ISafeThreshold(SAFE_141_L2_SINGLETON).getThreshold(), 1);
+        // address(2) is the SHA-256 precompile: no code, but a 32-byte answer to any call.
+        address[5] memory owners =
+            [makeAddr("eoaOwner"), stopOnly, SAFE_141_FALLBACK_HANDLER, SAFE_141_L2_SINGLETON, address(2)];
         for (uint256 i; i < owners.length; ++i) {
             vm.expectRevert(abi.encodeWithSelector(DeployPhylaxSafeDeployer.OwnerIsNotSafe.selector, owners[i]));
             script.deploy(ENVIRONMENT, broadcaster, owners[i]);
