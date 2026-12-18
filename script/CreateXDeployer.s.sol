@@ -14,6 +14,7 @@ abstract contract CreateXDeployer {
     string public constant SALT_STATE_ORACLE_PROXY_NAME = "credible-layer-state-oracle-proxy";
     string public constant SALT_STAGING_STATE_ORACLE_NAME = "credible-layer-staging-state-oracle-implementation";
     string public constant SALT_STAGING_STATE_ORACLE_PROXY_NAME = "credible-layer-staging-state-oracle-proxy";
+    string public constant SALT_PHYLAX_SAFE_DEPLOYER_NAME = "credible-layer-phylax-safe-deployer";
 
     ICreateX internal constant CREATE_X = ICreateX(CREATE_X_ADDRESS);
 
