@@ -28,7 +28,13 @@ compilation_restrictions = [
 ]
 # Keep storage inspection from invalidating the normal build cache.
 extra_output = ["storageLayout"]
-fs_permissions = [{ access = "read-write", path = "./safe-guard-output" }]
+fs_permissions = [
+  { access = "read-write", path = "./safe-guard-output" },
+  # Source-built Safe fixtures loaded by the deployment-script integration tests.
+  { access = "read", path = "./out/SafeProxyFactory.sol" },
+  { access = "read", path = "./out/SafeL2.sol" },
+  { access = "read", path = "./out/CompatibilityFallbackHandler.sol" },
+]
 
 [profile.ci]
 fuzz = { runs = 10_000 }
