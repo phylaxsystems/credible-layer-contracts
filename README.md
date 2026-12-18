@@ -250,14 +250,17 @@ signer is, and in the same transaction makes that signer the Safe's only owner w
 
 - `predictSafe(projectId)` returns the Safe address. It depends only on the deployer's address,
   the canonical Safe 1.4.1 factory and fallback handler, the SafeL2 1.4.1 singleton
-  (`SAFE_SINGLETON`, also used on Ethereum L1), and the project id.
+  (`SAFE_L2_SINGLETON`, also used on Ethereum L1), and the project id.
 - `deploySafe(projectId, signer, signature)` can be called only by `sender`. It needs the
   signer's EIP-712 `SafeClaim(bytes32 projectId,address signer)` signature in the domain
   `PhylaxSafeDeployer`, version `1`, the current chain id, and the deployer's address. It still
-  works when someone else already created the Safe through the factory.
-- The owner (`Ownable2Step`) can replace `sender` with `setSender`. Neither the owner nor `sender`
-  changes any address. Setting `sender` to `address(0)` disables hand-overs. `renounceOwnership`
-  always reverts, so the sender can always be rotated or paused.
+  works when someone else already created the Safe through the factory. Each project is handed over
+  at most once per deployer (`isHandedOver`); a second call reverts with `SafeAlreadyHandedOver`,
+  even if the customer later makes the deployer a Safe owner again.
+- The deployer starts with hand-overs paused (`sender` is `address(0)`). The owner (`Ownable2Step`)
+  sets and replaces `sender` with `setSender`. Neither the owner nor `sender` changes any address.
+  Setting `sender` to `address(0)` pauses hand-overs again. `renounceOwnership` always reverts, so
+  the sender can always be rotated or paused.
 
 `sender` is the trust root: it chooses the owner of every Safe not yet handed over. A claim proves
 only that the signer holds its key, not that the signer belongs to the project; project ids are not
@@ -274,64 +277,73 @@ get a different owner on each chain, chosen by that chain's `sender`.
 
 Each environment has its own deployer and its own sender: `ethereum-staging`,
 `ethereum-production`, `linea-staging` and `linea-production`. `script/DeployPhylaxSafeDeployer.s.sol`
-deploys it through CreateX CREATE2. The salt is named `SALT_PHYLAX_SAFE_DEPLOYER_NAME` + `-` + the
-environment, for example `credible-layer-phylax-safe-deployer-ethereum-staging`; the script rejects
-any other environment name. The salt has no permissioned sender and cross-chain redeploy protection
-off, so the address commits only to the environment and the exact init code: the pinned build of
-`src/PhylaxSafeDeployer.sol` (Solidity 0.8.36, optimizer off, set in `foundry.toml`) and the
-constructor `owner` and `sender`. Environments therefore get distinct addresses, and one environment
-gets the same address on every chain with CreateX, from any broadcasting account. No broadcasting
-key is a trust root: anyone can deploy that instance, and no one can deploy other code or other
-arguments at its address.
+deploys it through CreateX CREATE2 with the salt named
+`credible-layer-phylax-safe-deployer-<environment>`, and rejects any other environment name. The salt
+has no permissioned sender and cross-chain redeploy protection off, so the address commits only to
+the environment and the init code: the pinned build of `src/PhylaxSafeDeployer.sol` and the
+constructor `owner`. Environments get distinct addresses, and one environment gets the same address
+on every chain with CreateX, from any broadcasting account. No broadcasting key is a trust root:
+anyone can deploy that instance, and no one can deploy other code or another owner at its address.
 
-Every predicted Safe address depends on the deployer address, so settle each environment's owner
-and sender before any customer Safe address is whitelisted. Record the constructor arguments and the
-commit. To reach the same address on a new chain, deploy from that commit with the original
-constructor owner and sender, then have the owner rotate the sender (or transfer ownership) if they
-changed since; until then the original sender can hand over Safes on that chain. Any change to the
-contract's source, its imports or the compiler settings changes the address.
+The sender is not in the init code. Every deployment starts paused, and the owner Safe enables that
+chain's sender with `setSender` after verifying the deployment. A sender retired on one chain
+therefore never regains power on a chain deployed later. The owner is in the init code: an owner
+Safe retired on one chain is still the owner wherever the deployer is deployed later, until it
+transfers ownership there, so keep a retired owner Safe under Phylax control.
 
-Before broadcasting, the script requires a known environment, `owner != sender`, contract code at
-`owner` (a Phylax Safe), the safe-deployments v1.4.1 code hashes at the factory, SafeL2 singleton
-and fallback handler, and an empty target address. It logs the environment, address, owner and
-sender, and after broadcasting checks the address, `owner()`, `sender()` and an empty
-`pendingOwner()`. If someone already deployed the same instance, the script stops; check the
-existing contract's code and arguments instead.
+`foundry.toml` pins the build (Solidity 0.8.36, optimizer off, EVM `cancun`, no metadata hash, so
+the checkout path does not change it), and `test_CreationCodeIsPinned` records its hash. Changing
+the contract's source, its imports or those settings changes every deployer address; update that
+test only on purpose, before the first deployment customers rely on. Every predicted Safe address
+depends on the deployer address, so settle each environment's owner Safe before any customer Safe
+address is whitelisted, and record it with the commit.
+
+Before broadcasting, the script requires a known environment, the safe-deployments v1.4.1 code
+hashes at the factory, SafeL2 singleton and fallback handler, an owner that answers `getThreshold()`
+like a Safe, and an empty target address. On a new chain, deploy the owner Safe there first, from its
+original factory, singleton, setup data and salt nonce, so it gets the same address. The script logs
+the environment, address and owner, and checks the address, `owner()`, `sender() == address(0)`,
+`pendingOwner()` and a `predictSafe` call. Those checks run in Forge's local simulation, not on the
+chain.
 
 ```sh
 PHYLAX_SAFE_DEPLOYER_ENVIRONMENT=ethereum-staging \
 PHYLAX_SAFE_DEPLOYER_OWNER=0x... \
-PHYLAX_SAFE_DEPLOYER_SENDER=0x... \
 forge script script/DeployPhylaxSafeDeployer.s.sol --rpc-url "$RPC_URL" --account deployer --broadcast
 ```
 
-Run it without `--broadcast` to print the address before deploying. To verify the contract on an
-explorer, verify the deployed address with the same build and constructor arguments:
+Run it without `--broadcast` to print the address before deploying. Then, before any configuration
+or whitelisting:
+
+1. Confirm the creation transaction's receipt. If the script stopped with `DeployerAlreadyDeployed`,
+   someone else deployed the same init code: compare the address with `predictDeployer` instead.
+2. Read the live chain: `owner()` is the owner Safe, `sender()` is `address(0)`, `pendingOwner()` is
+   `address(0)`, and `cast call "$PHYLAX_SAFE_DEPLOYER" "predictSafe(bytes32)" 0x00` succeeds. The
+   build uses `MCOPY`, so a chain without Cancun opcodes deploys an instance whose `predictSafe` and
+   hand-overs fail, and that address cannot be reused.
+3. Have the owner Safe call `setSender(<environment sender>)`.
+
+Before each deployment, run `test/fork/PhylaxSafeDeployerMainnetFork.t.sol` with
+`ETHEREUM_EXECUTION_HTTPS_RPC_URL` set: it runs the script and one hand-over against the real CreateX
+and Safe 1.4.1 contracts on an Ethereum mainnet fork. CI has no RPC, so it skips there. Chains with
+other Safe 1.4.1 addresses (zkSync-style) are unsupported.
+
+To verify the contract on an explorer, use the same compiler settings and constructor argument:
 
 ```sh
 forge verify-contract "$PHYLAX_SAFE_DEPLOYER" src/PhylaxSafeDeployer.sol:PhylaxSafeDeployer \
-  --chain "$CHAIN_ID" --compiler-version 0.8.36 \
-  --constructor-args "$(cast abi-encode 'constructor(address,address)' "$PHYLAX_SAFE_DEPLOYER_OWNER" "$PHYLAX_SAFE_DEPLOYER_SENDER")"
+  --chain "$CHAIN_ID" --compiler-version 0.8.36 --evm-version cancun \
+  --constructor-args "$(cast abi-encode 'constructor(address)' "$PHYLAX_SAFE_DEPLOYER_OWNER")"
 ```
-
-The chain needs CreateX and the canonical Safe 1.4.1 factory/fallback handler and SafeL2 1.4.1
-singleton at the configured addresses. The 0.8.36 artifact uses Cancun's `MCOPY`, so chains without
-Cancun opcode support are unsupported. Its Osaka compiler target does not mean every Osaka opcode is
-used; check the actual build's opcode compatibility before deployment. A deployment can succeed on an
-earlier EVM while prediction and hand-over fail, occupying the deterministic address without a
-redeployment recovery path.
-
-`test/fork/PhylaxSafeDeployerMainnetFork.t.sol` runs the script and one hand-over against the real
-CreateX and Safe 1.4.1 contracts on an Ethereum mainnet fork when `ETHEREUM_EXECUTION_HTTPS_RPC_URL`
-is set, and is skipped otherwise.
 
 #### Consumers
 
 Consumers read each environment's deployer address from their configuration. Treat a Safe as the
 customer's only after a confirmed `SafeHandedOver(projectId, safe, signer)` log from the configured
 deployer on that chain, together with the Safe's sole owner and threshold of one; Safe existence or
-the transaction sender (the relayer) alone does not establish customer ownership. Alert on
-`SenderUpdated` and `OwnershipTransferStarted` from each deployer.
+the transaction sender (the relayer) alone does not establish customer ownership. Monitor each
+deployer for `SenderUpdated`, `OwnershipTransferStarted` and `OwnershipTransferred`; ownership and
+the right to call `setSender` change only at `OwnershipTransferred`.
 
 ## Installation
 
