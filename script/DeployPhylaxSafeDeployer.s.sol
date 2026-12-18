@@ -10,7 +10,10 @@ import {CreateXDeployer} from "./CreateXDeployer.s.sol";
 /// The address depends only on the broadcasting account and `SALT_PHYLAX_SAFE_DEPLOYER_NAME`,
 /// so the same account gets the same address on every chain, whatever its nonce or the
 /// constructor arguments. Every predicted Safe address depends on it: deploy from the final
-/// account before any customer Safe address is whitelisted.
+/// account before any customer Safe address is whitelisted. Retain and secure this key for future
+/// chains: loss prevents deployment there; compromise permits attacker-chosen owner/sender there.
+/// Deploy and verify before supporting each chain. The current 0.8.36 artifact requires Cancun
+/// MCOPY support; deployment alone can succeed on an earlier EVM while prediction/hand-over fail.
 ///
 /// Configuration via environment variables:
 /// - `PHYLAX_SAFE_DEPLOYER_OWNER`: the Phylax-controlled owner that can replace the sender (required).

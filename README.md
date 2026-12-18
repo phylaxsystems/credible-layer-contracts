@@ -256,14 +256,25 @@ signer is, and in the same transaction makes that signer the Safe's only owner w
   `PhylaxSafeDeployer`, version `1`, the current chain id, and the deployer's address. It still
   works when someone else already created the Safe through the factory.
 - The owner (`Ownable2Step`) can replace `sender` with `setSender`. Neither the owner nor `sender`
-  changes any address. Setting `sender` to `address(0)` disables hand-overs.
+  changes any address. Setting `sender` to `address(0)` disables hand-overs. Renouncing ownership
+  permanently removes the ability to rotate or disable the sender (or restore it after a pause).
+
+The sender is a trust root: a stolen sending key lets an attacker sign a claim with their own
+EOA and take any project's Safe that has not been handed over. Project ids are not bound to
+customers on-chain. The owner can rotate the sender or pause hand-overs with `setSender(address(0))`;
+this does not recover Safes already handed over. Claims accept EOA signatures only: 65-byte
+`r,s,v` with `v = 27/28`, or 64-byte EIP-2098 compact signatures; ERC-1271 is unsupported.
+Claims have no expiry.
 
 Every predicted Safe address depends on the deployer's address, so deploy it from the final
 account before any customer Safe address is whitelisted. `script/DeployPhylaxSafeDeployer.s.sol`
 deploys it through CreateX CREATE3 with the permissioned salt
 `SALT_PHYLAX_SAFE_DEPLOYER_NAME`. The address depends only on the broadcasting account, so that
 account gets the same address on every chain, whatever its nonce or the constructor arguments, and
-no other account can deploy to it.
+no other account can deploy to it. Retain and secure this broadcasting key for future chains:
+loss prevents deployment at this address on a new chain; compromise lets an attacker deploy there
+with their own owner and sender, putting every unclaimed project Safe on that chain at risk.
+Deploy and verify the contract with the intended owner and sender before supporting each chain.
 
 ```sh
 PHYLAX_SAFE_DEPLOYER_OWNER=0x... \
@@ -272,7 +283,16 @@ forge script script/DeployPhylaxSafeDeployer.s.sol --rpc-url "$RPC_URL" --accoun
 ```
 
 Run it without `--broadcast` to print the address before deploying. The chain needs CreateX and
-the canonical Safe 1.4.1 contracts. Consumers read the deployed address from their configuration.
+the canonical Safe 1.4.1 factory/fallback handler and SafeL2 1.4.1 singleton at the configured
+addresses. The current script-produced Solidity 0.8.36 artifact uses Cancun's `MCOPY`, so chains
+without Cancun opcode support are unsupported. Its Osaka compiler target does not mean every
+Osaka opcode is used; check the actual build's opcode compatibility before deployment. A deployment
+can succeed on an earlier EVM while prediction and hand-over fail, occupying the deterministic
+address without a redeployment recovery path.
+
+Consumers read the deployed address from their configuration. Confirm hand-over with a confirmed
+`SafeHandedOver` event matching the project, Safe and signer, and the Safe's sole owner and threshold
+of one; Safe existence or the transaction sender alone does not establish customer ownership.
 
 ## Installation
 
