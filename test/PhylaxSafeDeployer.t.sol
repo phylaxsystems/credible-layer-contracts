@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ECDSA} from "solady/utils/ECDSA.sol";
 
+import {SafeL2} from "../lib/safe-smart-account/contracts/SafeL2.sol";
 import {Safe} from "../lib/safe-smart-account/contracts/Safe.sol";
 import {SafeProxyFactory} from "../lib/safe-smart-account/contracts/proxies/SafeProxyFactory.sol";
 import {
@@ -29,15 +30,29 @@ contract PhylaxSafeDeployerTest is Test {
 
     PhylaxSafeDeployer internal deployer;
 
+    event SafeMultiSigTransaction(
+        address to,
+        uint256 value,
+        bytes data,
+        uint8 operation,
+        uint256 safeTxGas,
+        uint256 baseGas,
+        uint256 gasPrice,
+        address gasToken,
+        address refundReceiver,
+        bytes signatures,
+        bytes additionalInfo
+    );
+
     event SenderUpdated(address indexed previousSender, address indexed newSender);
     event SafeHandedOver(bytes32 indexed projectId, address indexed safe, address indexed signer);
 
     function setUp() public {
         (signer, signerKey) = makeAddrAndKey("signer");
 
-        // Safe 1.4.1 built from source at its canonical addresses.
+        // Safe 1.4.1 factory/handler and SafeL2 1.4.1 singleton built from source at its canonical addresses.
         vm.etch(address(0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67), address(new SafeProxyFactory()).code);
-        vm.etch(address(0x29fcB43b46531BcA003ddC8FCB67FFE91900C762), address(new Safe()).code);
+        vm.etch(address(0x29fcB43b46531BcA003ddC8FCB67FFE91900C762), address(new SafeL2()).code);
         vm.etch(address(0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99), address(new CompatibilityFallbackHandler()).code);
 
         deployer = new PhylaxSafeDeployer(owner, platformSender);
@@ -47,6 +62,20 @@ contract PhylaxSafeDeployerTest is Test {
         address predicted = deployer.predictSafe(PROJECT);
         assertEq(predicted.code.length, 0);
 
+        vm.expectEmit(predicted);
+        emit SafeMultiSigTransaction(
+            predicted,
+            0,
+            abi.encodeCall(ISafe.swapOwner, (address(1), address(deployer), signer)),
+            0,
+            0,
+            0,
+            0,
+            address(0),
+            address(0),
+            abi.encodePacked(uint256(uint160(address(deployer))), bytes32(0), uint8(1)),
+            abi.encode(uint256(0), address(deployer), uint256(1))
+        );
         vm.expectEmit(address(deployer));
         emit SafeHandedOver(PROJECT, predicted, signer);
         address safe = _deploySafe(PROJECT, signer, _sign(signerKey, PROJECT, signer));

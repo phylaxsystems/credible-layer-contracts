@@ -249,7 +249,8 @@ Every broadcast entrypoint in `DeployTestingAdminVerifiers.s.sol` likewise requi
 signer is, and in the same transaction makes that signer the Safe's only owner with threshold 1.
 
 - `predictSafe(projectId)` returns the Safe address. It depends only on the deployer's address,
-  the canonical Safe 1.4.1 factory, singleton and fallback handler, and the project id.
+  the canonical Safe 1.4.1 factory and fallback handler, the SafeL2 1.4.1 singleton
+  (`SAFE_SINGLETON`, also used on Ethereum L1), and the project id.
 - `deploySafe(projectId, signer, signature)` can be called only by `sender`. It needs the
   signer's EIP-712 `SafeClaim(bytes32 projectId,address signer)` signature in the domain
   `PhylaxSafeDeployer`, version `1`, the current chain id, and the deployer's address. It still

@@ -48,6 +48,7 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @notice Canonical Safe 1.4.1 deployments.
     ISafeProxyFactory public constant SAFE_PROXY_FACTORY =
         ISafeProxyFactory(0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67);
+    /// @notice Canonical SafeL2 1.4.1 singleton, including on Ethereum L1.
     address public constant SAFE_SINGLETON = 0x29fcB43b46531BcA003ddC8FCB67FFE91900C762;
     address public constant SAFE_FALLBACK_HANDLER = 0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99;
 
