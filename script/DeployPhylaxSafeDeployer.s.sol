@@ -94,15 +94,28 @@ contract DeployPhylaxSafeDeployer is Script, CreateXDeployer {
         return abi.encodePacked(type(PhylaxSafeDeployer).creationCode, abi.encode(owner));
     }
 
-    /// @dev The owner must be a usable Safe: code, owners, and 0 < threshold <= owners. This rejects EOAs,
-    ///      typos, precompiles, other code and the singleton itself (threshold 1 with no owners).
+    /// @dev A sanity check, not proof of the intended Safe: the owner must have code and answer like a
+    ///      Safe, with 0 < threshold <= owners and no zero or sentinel owner. This rejects EOAs, typos,
+    ///      precompiles, other code and the singleton itself (threshold 1 with no owners).
     function _checkOwnerIsSafe(address owner) private view {
         if (owner.code.length == 0) revert OwnerIsNotSafe(owner);
         (bool thresholdOk, bytes memory threshold) = owner.staticcall(abi.encodeWithSignature("getThreshold()"));
         (bool ownersOk, bytes memory owners) = owner.staticcall(abi.encodeWithSignature("getOwners()"));
         if (!thresholdOk || !ownersOk || threshold.length != 32 || owners.length < 64) revert OwnerIsNotSafe(owner);
+        // Read the address[] encoding by hand so a malformed reply reverts with OwnerIsNotSafe.
+        (uint256 offset, uint256 count) = abi.decode(owners, (uint256, uint256));
         uint256 required = abi.decode(threshold, (uint256));
-        if (required == 0 || required > abi.decode(owners, (address[])).length) revert OwnerIsNotSafe(owner);
+        if (offset != 32 || count != (owners.length - 64) / 32 || owners.length % 32 != 0) {
+            revert OwnerIsNotSafe(owner);
+        }
+        if (required == 0 || required > count) revert OwnerIsNotSafe(owner);
+        for (uint256 i; i < count; ++i) {
+            uint256 entry;
+            assembly ("memory-safe") {
+                entry := mload(add(owners, add(96, mul(i, 32))))
+            }
+            if (entry <= 1 || entry > type(uint160).max) revert OwnerIsNotSafe(owner);
+        }
     }
 
     function _checkCode(address account, bytes32 expected) private view {
