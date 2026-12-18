@@ -9,6 +9,8 @@
   compiler settings, production dependency pins, and public interfaces.
 - Add registry Foundry, Safe compatibility, PCL, and live Anvil checks to contracts CI.
 - Include registry sources, guides, license, and ABIs in the existing release package.
+- Add `PhylaxSafeDeployer`, which creates a project's Safe 1.4.1 at a precomputed address and
+  hands it to the customer's signer, and its deterministic CreateX deployment script.
 
 
 ## 0.4.0

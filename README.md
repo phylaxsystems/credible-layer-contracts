@@ -35,7 +35,7 @@ for old-to-new import paths, Foundry remappings, npm imports, and deployment ent
 
 | Path | Purpose |
 | --- | --- |
-| `src/`, `src/interfaces/`, `src/verification/` | Chain-independent StateOracle, verification, and shared interfaces |
+| `src/`, `src/interfaces/`, `src/verification/` | Chain-independent StateOracle, verification, shared interfaces, and the Phylax Safe deployer |
 | `src/ethereum/`, `src/ethereum/interfaces/` | Ethereum builder registry and its interface |
 | `src/ethereum/integrations/` | Registry consumers: block guard, Safe guard, proxy, adapter, and module interfaces |
 | `test/`, `script/` | Tests and deployment scripts; Ethereum-specific files mirror the source under `ethereum/` |
@@ -243,6 +243,36 @@ verifiers use named CREATE3 salts, as do every production and staging contract d
 Every broadcast entrypoint in `DeployTestingAdminVerifiers.s.sol` likewise requires
 `DEPLOYMENT_IS_TESTING=true`.
 
+### Phylax Safe deployer
+
+`PhylaxSafeDeployer` creates a project's Safe 1.4.1 at an address known before the customer's
+signer is, and in the same transaction makes that signer the Safe's only owner with threshold 1.
+
+- `predictSafe(projectId)` returns the Safe address. It depends only on the deployer's address,
+  the canonical Safe 1.4.1 factory, singleton and fallback handler, and the project id.
+- `deploySafe(projectId, signer, signature)` can be called only by `sender`. It needs the
+  signer's EIP-712 `SafeClaim(bytes32 projectId,address signer)` signature in the domain
+  `PhylaxSafeDeployer`, version `1`, the current chain id, and the deployer's address. It still
+  works when someone else already created the Safe through the factory.
+- The owner (`Ownable2Step`) can replace `sender` with `setSender`. Neither the owner nor `sender`
+  changes any address. Setting `sender` to `address(0)` disables hand-overs.
+
+Every predicted Safe address depends on the deployer's address, so deploy it from the final
+account before any customer Safe address is whitelisted. `script/DeployPhylaxSafeDeployer.s.sol`
+deploys it through CreateX CREATE3 with the permissioned salt
+`SALT_PHYLAX_SAFE_DEPLOYER_NAME`. The address depends only on the broadcasting account, so that
+account gets the same address on every chain, whatever its nonce or the constructor arguments, and
+no other account can deploy to it.
+
+```sh
+PHYLAX_SAFE_DEPLOYER_OWNER=0x... \
+PHYLAX_SAFE_DEPLOYER_SENDER=0x... \
+forge script script/DeployPhylaxSafeDeployer.s.sol --rpc-url "$RPC_URL" --account deployer --broadcast
+```
+
+Run it without `--broadcast` to print the address before deploying. The chain needs CreateX and
+the canonical Safe 1.4.1 contracts. Consumers read the deployed address from their configuration.
+
 ## Installation
 
 See the [changelog](CHANGELOG.md) for release behavior and compatibility notes.
@@ -274,7 +304,7 @@ git submodule update --init --recursive
 
 ### CreateX
 
-The forge scripts `script/DeployCoreWithCreateX.s.sol`, `script/DeployCoreWithStaging.s.sol`, `script/DeployWizard.s.sol`, and `script/DeployTestingAdminVerifiers.s.sol` use the CreateX contract factory to maintain stable protocol contract addresses. CREATE3 derives each address from the deployer and a contract-specific salt, so transaction order, deployer nonce, and contract init code do not change it. Production and staging State Oracles use different salts; the testing-only SuperAdmin and AlwaysApprove verifiers also have distinct salts shared by the wizard and standalone testing script.
+The forge scripts `script/DeployCoreWithCreateX.s.sol`, `script/DeployCoreWithStaging.s.sol`, `script/DeployWizard.s.sol`, `script/DeployTestingAdminVerifiers.s.sol`, and `script/DeployPhylaxSafeDeployer.s.sol` use the CreateX contract factory to maintain stable protocol contract addresses. CREATE3 derives each address from the deployer and a contract-specific salt, so transaction order, deployer nonce, and contract init code do not change it. Production and staging State Oracles use different salts; the testing-only SuperAdmin and AlwaysApprove verifiers also have distinct salts shared by the wizard and standalone testing script.
 
 The fixed address must be empty when first deployed. On a retained chain, rerunning a salt whose contract already exists will revert; preserve the existing proxy and upgrade it for code changes, or reset the chain before performing a clean redeployment.
 The deployment address of CreateX is `0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed`.
