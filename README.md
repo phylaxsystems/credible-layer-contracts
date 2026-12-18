@@ -300,11 +300,15 @@ address is whitelisted, and record it with the commit.
 
 Before broadcasting, the script requires a known environment, the safe-deployments v1.4.1 code
 hashes at the factory, SafeL2 singleton and fallback handler, an owner with code whose `getOwners()`
-and `getThreshold()` show a usable Safe (0 < threshold <= owners), and an empty target address.
+and `getThreshold()` look like a Safe (0 < threshold <= owners, no zero owner), and an empty target
+address. That owner check is only a sanity check: on every chain, including the first, confirm
+independently that the owner is the intended Phylax Safe with the intended signers and threshold.
 
 The owner Safe must exist at the same address on every chain. Create it with
 `createProxyWithNonce`, not `createChainSpecificProxyWithNonce` (whose address includes the chain
-id), and keep its original setup data and salt nonce. On a new chain, recreate it there first.
+id), and record its factory, singleton, setup data and salt nonce: a different factory or singleton
+gives a different address. On a new chain, recreate it there first with those same inputs, and
+check that it lands at the recorded owner address.
 Recreating replays the original setup, so it starts with the original signers and threshold: only
 rely on that address while Phylax controls that original quorum, and check the recreated Safe's
 current owners and threshold (and update them to match the other chains) before using it. The script logs
@@ -323,7 +327,8 @@ or whitelisting:
 
 1. Confirm the creation transaction's receipt. If the script stopped with `DeployerAlreadyDeployed`,
    an instance already exists at `predictDeployer`'s address, deployed by someone else or earlier.
-   Its code and owner are the expected ones, but it may have been used: read its `SenderUpdated`,
+   Its code and initial owner are the expected ones, but it may have been used, and its current
+   owner may differ (step 2 reads it): read its `SenderUpdated`,
    `OwnershipTransferStarted`, `OwnershipTransferred` and `SafeHandedOver` logs since creation, and
    check `isHandedOver(projectId)` for every project you expect to be fresh. A project handed over
    once can never be handed over again by that deployer.
