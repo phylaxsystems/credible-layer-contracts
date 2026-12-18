@@ -90,7 +90,8 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
 
     /// @notice Replaces the account allowed to hand over Safes.
     function setSender(address newSender) external onlyOwner {
-        _setSender(newSender);
+        emit SenderUpdated(sender, newSender);
+        sender = newSender;
     }
 
     /// @notice Always reverts: without an owner, `sender` could never be rotated or paused again.
@@ -153,12 +154,6 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
             return ECDSA.recover(digest, uint8(signature[64]) + 27, bytes32(signature[0:32]), bytes32(signature[32:64]));
         }
         return ECDSA.recoverCalldata(digest, signature);
-    }
-
-    function _setSender(address newSender) private {
-        address previousSender = sender;
-        sender = newSender;
-        emit SenderUpdated(previousSender, newSender);
     }
 
     /// @dev A 1-of-1 Safe owned by this contract with the canonical fallback handler.

@@ -40,11 +40,8 @@ abstract contract PhylaxSafeDeployerTestBase is Test {
         view
         returns (bytes memory)
     {
-        return _signDigest(key, _claimDigest(verifyingContract, block.chainid, projectId, signer));
-    }
-
-    function _signDigest(uint256 key, bytes32 digest) internal pure returns (bytes memory) {
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, digest);
+        (uint8 v, bytes32 r, bytes32 s) =
+            vm.sign(key, _claimDigest(verifyingContract, block.chainid, projectId, signer));
         return abi.encodePacked(r, s, v);
     }
 
