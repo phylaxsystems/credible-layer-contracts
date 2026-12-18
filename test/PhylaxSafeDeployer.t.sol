@@ -101,6 +101,12 @@ contract PhylaxSafeDeployerTest is Test {
         );
         assertEq(created, deployer.predictSafe(PROJECT));
 
+        // The hand-over reuses the existing Safe instead of creating it again.
+        vm.expectCall(
+            address(deployer.SAFE_PROXY_FACTORY()),
+            abi.encodeWithSelector(SafeProxyFactory.createProxyWithNonce.selector),
+            0
+        );
         address safe = _deploySafe(PROJECT, signer, _sign(signerKey, PROJECT, signer));
 
         assertEq(safe, created);
@@ -115,6 +121,32 @@ contract PhylaxSafeDeployerTest is Test {
         // The deployer is no longer an owner, so Safe rejects its approval.
         vm.expectRevert(bytes("GS026"));
         _deploySafe(PROJECT, otherSigner, signature);
+    }
+
+    function test_RevertWhen_HandOverIsReplayed() public {
+        bytes memory signature = _sign(signerKey, PROJECT, signer);
+        _deploySafe(PROJECT, signer, signature);
+
+        vm.expectRevert(bytes("GS026"));
+        _deploySafe(PROJECT, signer, signature);
+        _assertOnlyOwner(deployer.predictSafe(PROJECT), signer);
+    }
+
+    function testFuzz_HandsOverAnyProjectToAnySigner(bytes32 projectId, uint256 key) public {
+        key = bound(key, 1, SECP256K1_ORDER - 1);
+        address claimSigner = vm.addr(key);
+        address predicted = deployer.predictSafe(projectId);
+
+        address safe = _deploySafe(projectId, claimSigner, _sign(key, projectId, claimSigner));
+
+        assertEq(safe, predicted);
+        _assertOnlyOwner(safe, claimSigner);
+    }
+
+    function testFuzz_RevertWhen_ClaimIsSignedByAnotherKey(bytes32 projectId, uint256 key) public {
+        key = bound(key, 1, SECP256K1_ORDER - 1);
+        vm.assume(key != signerKey);
+        _expectInvalidClaim(projectId, signer, _sign(key, projectId, signer));
     }
 
     function testFuzz_RevertWhen_CallerIsNotSender(address caller) public {
@@ -190,6 +222,27 @@ contract PhylaxSafeDeployerTest is Test {
         bytes memory signature = _sign(signerKey, PROJECT, signer);
         vm.expectRevert(abi.encodeWithSelector(PhylaxSafeDeployer.UnauthorizedSender.selector, platformSender));
         vm.prank(platformSender);
+        deployer.deploySafe(PROJECT, signer, signature);
+    }
+
+    function testFuzz_SenderRotationKeepsEveryPrediction(bytes32 projectId, address newSender) public {
+        address predicted = deployer.predictSafe(projectId);
+
+        vm.prank(owner);
+        deployer.setSender(newSender);
+
+        assertEq(deployer.sender(), newSender);
+        assertEq(deployer.predictSafe(projectId), predicted);
+    }
+
+    function testFuzz_ZeroSenderRejectsEveryCaller(address caller) public {
+        vm.assume(caller != address(0));
+        vm.prank(owner);
+        deployer.setSender(address(0));
+
+        bytes memory signature = _sign(signerKey, PROJECT, signer);
+        vm.expectRevert(abi.encodeWithSelector(PhylaxSafeDeployer.UnauthorizedSender.selector, caller));
+        vm.prank(caller);
         deployer.deploySafe(PROJECT, signer, signature);
     }
 
