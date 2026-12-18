@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {DeployPhylaxSafeDeployer} from "../../script/DeployPhylaxSafeDeployer.s.sol";
 import {CREATE_X_ADDRESS} from "../../script/ICreateX.sol";
 import {ISafe, PhylaxSafeDeployer} from "../../src/PhylaxSafeDeployer.sol";
+import {CanonicalSafe141} from "../utils/CanonicalSafe141.sol";
 import {CreateXTestDouble} from "../utils/CreateXTestDouble.sol";
 
 interface ISafeOwnership {
@@ -13,92 +14,92 @@ interface ISafeOwnership {
     function isOwner(address account) external view returns (bool);
 }
 
+/// @dev Runs the script's pinned 0.8.36 PhylaxSafeDeployer build against canonical Safe 1.4.1 bytecode.
 contract DeployPhylaxSafeDeployerScriptTest is Test {
-    bytes internal constant CREATE3_PROXY_INITCODE = hex"67363d3d37363d34f03d5260086018f3";
+    string internal constant ENVIRONMENT = "ethereum-staging";
 
     address internal broadcaster = makeAddr("phylaxDeployer");
-    address internal owner = makeAddr("owner");
+    address internal owner = makeAddr("ownerSafe");
     address internal platformSender = makeAddr("platformSender");
-    string internal constant ENVIRONMENT = "ethereum-staging";
 
     DeployPhylaxSafeDeployer internal script;
 
     function setUp() public {
         vm.etch(CREATE_X_ADDRESS, address(new CreateXTestDouble()).code);
+        CanonicalSafe141.etchCanonicalSafe141();
+        vm.etch(owner, hex"00");
         script = new DeployPhylaxSafeDeployer();
     }
 
-    function test_DeploysAtPermissionedCreate3Address() public {
+    function test_DeploysAtCreate2AddressOfInitCode() public {
         PhylaxSafeDeployer deployer = script.deploy(ENVIRONMENT, broadcaster, owner, platformSender);
 
-        assertEq(address(deployer), _expectedAddress(ENVIRONMENT, broadcaster));
+        assertEq(address(deployer), _expectedAddress(ENVIRONMENT, owner, platformSender));
+        assertEq(address(deployer), script.predictDeployer(ENVIRONMENT, owner, platformSender));
         assertEq(deployer.owner(), owner);
         assertEq(deployer.sender(), platformSender);
+        assertEq(deployer.pendingOwner(), address(0));
     }
 
-    function test_AddressIgnoresChainNonceAndConstructorArguments() public {
-        uint256 clean = vm.snapshotState();
-        address first = address(script.deploy(ENVIRONMENT, broadcaster, owner, platformSender));
-        assertTrue(vm.revertToState(clean));
+    function test_ScriptConstantsMatchTheDeployer() public {
+        PhylaxSafeDeployer deployer = script.deploy(ENVIRONMENT, broadcaster, owner, platformSender);
 
-        vm.chainId(block.chainid + 1);
-        vm.setNonce(broadcaster, 42);
-
-        assertEq(
-            address(script.deploy(ENVIRONMENT, broadcaster, makeAddr("otherOwner"), makeAddr("otherSender"))), first
-        );
-    }
-
-    function test_OtherBroadcasterCannotClaimTheAddress() public {
-        assertNotEq(
-            address(script.deploy(ENVIRONMENT, makeAddr("frontRunner"), owner, platformSender)),
-            _expectedAddress(ENVIRONMENT, broadcaster)
-        );
-    }
-
-    function test_ScriptArtifactHandsOverSafe() public {
-        _assertScriptArtifactHandOver(false);
-    }
-
-    function test_ScriptArtifactHandsOverPrecreatedSafe() public {
-        _assertScriptArtifactHandOver(true);
-    }
-
-    function test_AttackerReusingBroadcasterSaltCannotClaimTheAddress() public {
-        bytes32 salt = _salt(ENVIRONMENT, broadcaster);
-        vm.prank(makeAddr("frontRunner"));
-        address attackerDeployment = CreateXTestDouble(CREATE_X_ADDRESS)
-            .deployCreate3(
-                salt, abi.encodePacked(type(PhylaxSafeDeployer).creationCode, abi.encode(owner, platformSender))
-            );
-        assertNotEq(attackerDeployment, _expectedAddress(ENVIRONMENT, broadcaster));
-        assertEq(
-            address(script.deploy(ENVIRONMENT, broadcaster, owner, platformSender)),
-            _expectedAddress(ENVIRONMENT, broadcaster)
-        );
+        assertEq(script.SAFE_PROXY_FACTORY(), address(deployer.SAFE_PROXY_FACTORY()));
+        assertEq(script.SAFE_L2_SINGLETON(), deployer.SAFE_SINGLETON());
+        assertEq(script.SAFE_FALLBACK_HANDLER(), deployer.SAFE_FALLBACK_HANDLER());
     }
 
     function test_EachEnvironmentGetsItsOwnAddress() public {
-        string[4] memory environments = ["ethereum-staging", "ethereum-production", "linea-staging", "linea-production"];
+        string[4] memory environments = _environments();
         address[4] memory deployed;
         for (uint256 i; i < environments.length; ++i) {
             deployed[i] = address(script.deploy(environments[i], broadcaster, owner, platformSender));
-            assertEq(deployed[i], _expectedAddress(environments[i], broadcaster));
+            assertEq(deployed[i], _expectedAddress(environments[i], owner, platformSender));
             for (uint256 j; j < i; ++j) {
                 assertNotEq(deployed[i], deployed[j]);
             }
         }
     }
 
-    function testFuzz_SameEnvironmentAndBroadcasterGiveSameAddressOnEveryChain(uint8 index, uint64 chainId) public {
-        string[4] memory environments = ["ethereum-staging", "ethereum-production", "linea-staging", "linea-production"];
-        string memory environment = environments[index % 4];
+    function testFuzz_SameEnvironmentAndInitCodeGiveSameAddressOnEveryChain(
+        uint8 index,
+        uint64 chainId,
+        uint64 nonce,
+        address otherBroadcaster
+    ) public {
+        vm.assume(otherBroadcaster != address(0));
+        string memory environment = _environments()[index % 4];
         uint256 clean = vm.snapshotState();
         address first = address(script.deploy(environment, broadcaster, owner, platformSender));
         assertTrue(vm.revertToState(clean));
 
         vm.chainId(bound(chainId, 1, type(uint64).max));
-        assertEq(address(script.deploy(environment, broadcaster, owner, platformSender)), first);
+        vm.setNonce(otherBroadcaster, nonce);
+        assertEq(address(script.deploy(environment, otherBroadcaster, owner, platformSender)), first);
+    }
+
+    function test_AddressCommitsToOwnerAndSender() public {
+        address expected = _expectedAddress(ENVIRONMENT, owner, platformSender);
+        address otherOwner = makeAddr("otherOwnerSafe");
+        vm.etch(otherOwner, hex"00");
+
+        assertNotEq(address(script.deploy(ENVIRONMENT, broadcaster, otherOwner, platformSender)), expected);
+        assertNotEq(address(script.deploy(ENVIRONMENT, broadcaster, owner, makeAddr("otherSender"))), expected);
+    }
+
+    function test_KeyHolderCannotOccupyAddressWithOtherArguments() public {
+        address expected = _expectedAddress(ENVIRONMENT, owner, platformSender);
+        bytes32 salt = _salt(ENVIRONMENT);
+        address attacker = makeAddr("attacker");
+
+        vm.prank(broadcaster);
+        address attackerDeployment = CreateXTestDouble(CREATE_X_ADDRESS)
+            .deployCreate2(
+                salt, abi.encodePacked(type(PhylaxSafeDeployer).creationCode, abi.encode(attacker, attacker))
+            );
+
+        assertNotEq(attackerDeployment, expected);
+        assertEq(address(script.deploy(ENVIRONMENT, broadcaster, owner, platformSender)), expected);
     }
 
     function testFuzz_RevertWhen_EnvironmentIsUnknown(string memory environment) public {
@@ -119,12 +120,56 @@ contract DeployPhylaxSafeDeployerScriptTest is Test {
         }
     }
 
-    function test_RunReadsEnvironmentFromEnv() public {
+    function test_RevertWhen_OwnerIsSender() public {
+        vm.expectRevert(abi.encodeWithSelector(DeployPhylaxSafeDeployer.OwnerIsSender.selector, owner));
+        script.deploy(ENVIRONMENT, broadcaster, owner, owner);
+    }
+
+    function test_RevertWhen_OwnerIsNotContract() public {
+        address eoa = makeAddr("eoaOwner");
+        vm.expectRevert(abi.encodeWithSelector(DeployPhylaxSafeDeployer.OwnerIsNotContract.selector, eoa));
+        script.deploy(ENVIRONMENT, broadcaster, eoa, platformSender);
+    }
+
+    function test_RevertWhen_SafeCodeIsNotCanonical() public {
+        address[3] memory accounts =
+            [CanonicalSafe141.PROXY_FACTORY, CanonicalSafe141.SAFE_L2_SINGLETON, CanonicalSafe141.FALLBACK_HANDLER];
+        for (uint256 i; i < accounts.length; ++i) {
+            uint256 clean = vm.snapshotState();
+            vm.etch(accounts[i], hex"00");
+            vm.expectRevert(
+                abi.encodeWithSelector(
+                    DeployPhylaxSafeDeployer.UnexpectedCode.selector, accounts[i], keccak256(hex"00")
+                )
+            );
+            script.deploy(ENVIRONMENT, broadcaster, owner, platformSender);
+            assertTrue(vm.revertToState(clean));
+        }
+    }
+
+    function test_RevertWhen_SafeIsMissing() public {
+        vm.etch(CanonicalSafe141.SAFE_L2_SINGLETON, "");
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                DeployPhylaxSafeDeployer.UnexpectedCode.selector, CanonicalSafe141.SAFE_L2_SINGLETON, bytes32(0)
+            )
+        );
+        script.deploy(ENVIRONMENT, broadcaster, owner, platformSender);
+    }
+
+    function test_RevertWhen_DeployerAlreadyDeployed() public {
+        address deployed = address(script.deploy(ENVIRONMENT, broadcaster, owner, platformSender));
+
+        vm.expectRevert(abi.encodeWithSelector(DeployPhylaxSafeDeployer.DeployerAlreadyDeployed.selector, deployed));
+        script.deploy(ENVIRONMENT, makeAddr("anyone"), owner, platformSender);
+    }
+
+    function test_RunReadsConfigurationFromEnv() public {
         vm.setEnv("PHYLAX_SAFE_DEPLOYER_ENVIRONMENT", "linea-production");
         vm.setEnv("PHYLAX_SAFE_DEPLOYER_OWNER", vm.toString(owner));
         vm.setEnv("PHYLAX_SAFE_DEPLOYER_SENDER", vm.toString(platformSender));
         PhylaxSafeDeployer deployer = script.run();
-        assertEq(address(deployer), _expectedAddress("linea-production", address(this)));
+        assertEq(address(deployer), _expectedAddress("linea-production", owner, platformSender));
         assertEq(deployer.owner(), owner);
         assertEq(deployer.sender(), platformSender);
 
@@ -133,18 +178,16 @@ contract DeployPhylaxSafeDeployerScriptTest is Test {
         script.run();
     }
 
+    function test_ScriptArtifactHandsOverSafe() public {
+        _assertScriptArtifactHandOver(false);
+    }
+
+    function test_ScriptArtifactHandsOverPrecreatedSafe() public {
+        _assertScriptArtifactHandOver(true);
+    }
+
     function _assertScriptArtifactHandOver(bool precreated) internal {
-        // Execute the actual script's 0.8.36 creation code, not the Safe-constrained 0.8.20 unit build.
         PhylaxSafeDeployer deployer = script.deploy(ENVIRONMENT, broadcaster, owner, platformSender);
-        // Load Safe source artifacts without importing their <=0.8.20 compilation ceiling here.
-        vm.etch(
-            address(deployer.SAFE_PROXY_FACTORY()), deployCode("out/SafeProxyFactory.sol/SafeProxyFactory.json").code
-        );
-        vm.etch(deployer.SAFE_SINGLETON(), deployCode("out/SafeL2.sol/SafeL2.json").code);
-        vm.etch(
-            deployer.SAFE_FALLBACK_HANDLER(),
-            deployCode("out/CompatibilityFallbackHandler.sol/CompatibilityFallbackHandler.json").code
-        );
         bytes32 project = keccak256("project");
         address predicted = deployer.predictSafe(project);
         assertEq(predicted.code.length, 0);
@@ -189,17 +232,25 @@ contract DeployPhylaxSafeDeployerScriptTest is Test {
         assertFalse(ISafeOwnership(predicted).isOwner(address(deployer)));
     }
 
-    /// @dev CreateX CREATE3 with a permissioned salt and cross-chain redeploy protection off.
-    function _expectedAddress(string memory environment, address account) internal view returns (address) {
-        bytes32 salt = _salt(environment, account);
-        bytes32 guardedSalt = keccak256(abi.encode(bytes32(uint256(uint160(account))), salt));
-        address proxy = vm.computeCreate2Address(guardedSalt, keccak256(CREATE3_PROXY_INITCODE), CREATE_X_ADDRESS);
-        return vm.computeCreateAddress(proxy, 1);
+    function _environments() internal pure returns (string[4] memory) {
+        return ["ethereum-staging", "ethereum-production", "linea-staging", "linea-production"];
     }
 
-    /// @dev Independent of the script: broadcaster || 0x00 || bytes11(keccak256(name + "-" + environment)).
-    function _salt(string memory environment, address account) internal pure returns (bytes32) {
+    /// @dev CreateX CREATE2 with an unpermissioned salt and cross-chain redeploy protection off.
+    function _expectedAddress(string memory environment, address deployerOwner, address deployerSender)
+        internal
+        pure
+        returns (address)
+    {
+        bytes memory initCode =
+            abi.encodePacked(type(PhylaxSafeDeployer).creationCode, abi.encode(deployerOwner, deployerSender));
+        return
+            vm.computeCreate2Address(keccak256(abi.encode(_salt(environment))), keccak256(initCode), CREATE_X_ADDRESS);
+    }
+
+    /// @dev Independent of the script: 20 zero bytes || 0x00 || bytes11(keccak256(name + "-" + environment)).
+    function _salt(string memory environment) internal pure returns (bytes32) {
         string memory name = string.concat("credible-layer-phylax-safe-deployer-", environment);
-        return bytes32(abi.encodePacked(account, hex"00", bytes11(keccak256(bytes(name)))));
+        return bytes32(abi.encodePacked(bytes20(0), hex"00", bytes11(keccak256(bytes(name)))));
     }
 }

@@ -10,6 +10,21 @@ contract CreateXTestDouble {
         return deployments.length;
     }
 
+    /// @dev Mirrors CreateX's salt guard for the two salt kinds the scripts use.
+    function deployCreate2(bytes32 salt, bytes memory initCode) external returns (address deployed) {
+        require(salt[20] == bytes1(0), "cross-chain protection must be disabled");
+
+        // forge-lint: disable-next-line(unsafe-typecast)
+        bytes32 guardedSalt = address(bytes20(salt)) == msg.sender
+            ? keccak256(abi.encode(bytes32(uint256(uint160(msg.sender))), salt))
+            : keccak256(abi.encode(salt));
+        assembly ("memory-safe") {
+            deployed := create2(0, add(initCode, 32), mload(initCode), guardedSalt)
+        }
+        require(deployed != address(0) && deployed.code.length != 0, "CREATE2 deployment failed");
+        deployments.push(deployed);
+    }
+
     function deployCreate3(bytes32 salt, bytes memory initCode) external returns (address deployed) {
         require(salt[20] == bytes1(0), "cross-chain protection must be disabled");
 
