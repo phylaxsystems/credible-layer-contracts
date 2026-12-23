@@ -363,7 +363,7 @@ To verify the contract on an explorer, use the same compiler settings and constr
 
 ```sh
 forge verify-contract "$PHYLAX_SAFE_DEPLOYER" src/PhylaxSafeDeployer.sol:PhylaxSafeDeployer \
-  --chain "$CHAIN_ID" --compiler-version 0.8.36 --evm-version cancun \
+  --chain "$CHAIN_ID" --compiler-version 0.8.36 --compilation-profile safe-deployer --evm-version cancun \
   --constructor-args "$(cast abi-encode 'constructor(address)' "$PHYLAX_SAFE_DEPLOYER_OWNER")"
 ```
 
