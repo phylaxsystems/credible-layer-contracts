@@ -316,6 +316,13 @@ the environment, address and owner, and checks the address, `owner()`, `sender()
 `pendingOwner()` and a `predictSafe` call. Those checks run in Forge's local simulation, not on the
 chain.
 
+Before broadcasting to a new chain, run this read-only call against its target RPC. The probe
+copies one byte with `MCOPY` and returns `0x2a`. Proceed only if the RPC returns that value.
+
+```sh
+cast call --rpc-url "$RPC_URL" --create 0x602a6000536001600060015e60016001f3
+```
+
 ```sh
 PHYLAX_SAFE_DEPLOYER_ENVIRONMENT=ethereum-staging \
 PHYLAX_SAFE_DEPLOYER_OWNER=0x... \
@@ -341,8 +348,7 @@ or whitelisting:
    cast call --rpc-url "$RPC_URL" "$PHYLAX_SAFE_DEPLOYER" "predictSafe(bytes32)(address)" "$(cast to-bytes32 0x00)"
    ```
 
-   The build uses `MCOPY`, so a chain without Cancun opcodes deploys an instance whose `predictSafe`
-   and hand-overs fail, and that address cannot be reused.
+   This checks the deployed instance in addition to the pre-broadcast `MCOPY` probe.
 3. Have the owner Safe call `setSender(<environment sender>)`. Before configuration or whitelisting,
    confirm a `SenderUpdated(0x0, <environment sender>)` log from this deployer in a mined transaction
    and read `sender()` on the live chain: a Safe transaction with nonzero `safeTxGas` can succeed
