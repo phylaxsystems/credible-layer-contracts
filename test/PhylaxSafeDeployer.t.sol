@@ -7,7 +7,7 @@ import {ECDSA} from "solady/utils/ECDSA.sol";
 
 import {ISafe, ISafeProxyFactory, PhylaxSafeDeployer} from "../src/PhylaxSafeDeployer.sol";
 import {CanonicalSafe141} from "./utils/CanonicalSafe141.sol";
-import {PhylaxSafeDeployerTestBase} from "./utils/PhylaxSafeDeployerTestBase.sol";
+import {ISafeProxyFactoryCreationCode, PhylaxSafeDeployerTestBase} from "./utils/PhylaxSafeDeployerTestBase.sol";
 
 contract PhylaxSafeDeployerTest is PhylaxSafeDeployerTestBase {
     // keccak256("fallback_manager.handler.address"), from Safe's FallbackManager.
@@ -69,7 +69,9 @@ contract PhylaxSafeDeployerTest is PhylaxSafeDeployerTestBase {
 
     function test_DeploysSafeAtPredictedAddressOwnedOnlyBySigner() public {
         vm.expectCall(
-            address(deployer.SAFE_PROXY_FACTORY()), abi.encodeCall(ISafeProxyFactory.proxyCreationCode, ()), 0
+            address(deployer.SAFE_PROXY_FACTORY()),
+            abi.encodeCall(ISafeProxyFactoryCreationCode.proxyCreationCode, ()),
+            0
         );
         address predicted = deployer.predictSafe(PROJECT);
         assertEq(predicted.code.length, 0);

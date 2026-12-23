@@ -17,6 +17,10 @@ interface ISafeOwners {
     function getThreshold() external view returns (uint256);
 }
 
+interface ISafeProxyFactoryCreationCode {
+    function proxyCreationCode() external pure returns (bytes memory);
+}
+
 /// @dev Claim signing and Safe checks written independently of PhylaxSafeDeployer.
 abstract contract PhylaxSafeDeployerTestBase is Test {
     bytes32 internal constant DOMAIN_TYPEHASH =
@@ -55,7 +59,7 @@ abstract contract PhylaxSafeDeployerTestBase is Test {
     }
 
     function _assertCanonicalProxyInitCodeHash() internal view {
-        bytes memory creationCode = ISafeProxyFactory(SAFE_141_PROXY_FACTORY).proxyCreationCode();
+        bytes memory creationCode = ISafeProxyFactoryCreationCode(SAFE_141_PROXY_FACTORY).proxyCreationCode();
         assertEq(
             keccak256(bytes.concat(creationCode, abi.encode(SAFE_141_L2_SINGLETON))), SAFE_141_PROXY_INIT_CODE_HASH
         );

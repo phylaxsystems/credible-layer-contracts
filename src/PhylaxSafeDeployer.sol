@@ -21,7 +21,6 @@ interface ISafeProxyFactory {
     function createProxyWithNonce(address singleton, bytes memory initializer, uint256 saltNonce)
         external
         returns (address proxy);
-    function proxyCreationCode() external pure returns (bytes memory);
 }
 
 interface ISafe {
