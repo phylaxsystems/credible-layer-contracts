@@ -26,6 +26,8 @@ import {CreateXDeployer} from "./CreateXDeployer.s.sol";
 /// - `PHYLAX_SAFE_DEPLOYER_OWNER`: the Phylax Safe that owns the deployer.
 contract DeployPhylaxSafeDeployer is Script, CreateXDeployer {
     string private constant SALT_NAME_PREFIX = "credible-layer-phylax-safe-deployer-";
+    // Published runtime hash: https://github.com/pcaversaccio/createx#deployments
+    bytes32 private constant CREATE_X_CODE_HASH = 0xbd8a7ea8cfca7b4e5f5041d7d4b17bc317c5ce42cfbc42066a00cf26b43eb53f;
 
     error UnknownEnvironment(string environment);
     error OwnerIsNotSafe(address owner);
@@ -48,6 +50,7 @@ contract DeployPhylaxSafeDeployer is Script, CreateXDeployer {
         bytes memory initCode = _initCode(owner);
         address predicted = _predict(salt, initCode);
 
+        _checkCode(address(CREATE_X), CREATE_X_CODE_HASH);
         _checkCode(SAFE_141_PROXY_FACTORY, SAFE_141_PROXY_FACTORY_CODE_HASH);
         _checkCode(SAFE_141_L2_SINGLETON, SAFE_141_L2_SINGLETON_CODE_HASH);
         _checkCode(SAFE_141_FALLBACK_HANDLER, SAFE_141_FALLBACK_HANDLER_CODE_HASH);

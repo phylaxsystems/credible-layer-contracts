@@ -8,6 +8,7 @@ granted for earlier releases.
 | --- | --- | --- |
 | `src/Batch.sol`, `src/interfaces/IBatch.sol` | [Sablier v2-core batch implementation](https://github.com/sablier-labs/v2-core/blob/b88ead3d7dd483f7107d56320ca01e4122e00d92/src/abstracts/Batch.sol) | GPL-3.0-or-later |
 | `script/ICreateX.sol` | [CreateX](https://github.com/pcaversaccio/createx) | AGPL-3.0-only |
+| `test/utils/CanonicalCreateX.sol` (runtime bytecode) | [CreateX v1.0.0 corresponding source](https://github.com/pcaversaccio/createx/tree/v1.0.0) | [AGPL-3.0-only](https://github.com/pcaversaccio/createx/blob/v1.0.0/LICENSE) |
 | `lib/**` | Public upstream repositories pinned by Git submodules | Each dependency's own license and file notices |
 
 Retain these notices when redistributing the sources. The npm package includes the GPL batch

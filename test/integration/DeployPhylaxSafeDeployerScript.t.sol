@@ -2,15 +2,15 @@
 pragma solidity ^0.8.28;
 
 import {DeployPhylaxSafeDeployer} from "../../script/DeployPhylaxSafeDeployer.s.sol";
-import {CREATE_X_ADDRESS} from "../../script/ICreateX.sol";
+import {ICreateX, CREATE_X_ADDRESS} from "../../script/ICreateX.sol";
 import {
     PhylaxSafeDeployer,
     SAFE_141_FALLBACK_HANDLER,
     SAFE_141_L2_SINGLETON,
     SAFE_141_PROXY_FACTORY
 } from "../../src/PhylaxSafeDeployer.sol";
+import {CanonicalCreateX} from "../utils/CanonicalCreateX.sol";
 import {CanonicalSafe141} from "../utils/CanonicalSafe141.sol";
-import {CreateXTestDouble} from "../utils/CreateXTestDouble.sol";
 import {ISafeOwners, PhylaxSafeDeployerTestBase} from "../utils/PhylaxSafeDeployerTestBase.sol";
 
 contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
@@ -22,7 +22,7 @@ contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
     DeployPhylaxSafeDeployer internal script;
 
     function setUp() public {
-        vm.etch(CREATE_X_ADDRESS, address(new CreateXTestDouble()).code);
+        vm.etch(CREATE_X_ADDRESS, CanonicalCreateX.RUNTIME_CODE);
         CanonicalSafe141.etch();
         owner = _createOwnerSafe("governor");
         script = new DeployPhylaxSafeDeployer();
@@ -104,7 +104,7 @@ contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
 
         // Anyone can use the salt, but other constructor arguments give another address.
         vm.prank(broadcaster);
-        address attackerDeployment = CreateXTestDouble(CREATE_X_ADDRESS)
+        address attackerDeployment = ICreateX(CREATE_X_ADDRESS)
             .deployCreate2(
                 _salt(ENVIRONMENT), abi.encodePacked(type(PhylaxSafeDeployer).creationCode, abi.encode(attacker))
             );
@@ -159,8 +159,9 @@ contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
         }
     }
 
-    function test_RevertWhen_SafeCodeIsNotCanonical() public {
-        address[3] memory accounts = [SAFE_141_PROXY_FACTORY, SAFE_141_L2_SINGLETON, SAFE_141_FALLBACK_HANDLER];
+    function test_RevertWhen_DependencyCodeIsNotCanonical() public {
+        address[4] memory accounts =
+            [CREATE_X_ADDRESS, SAFE_141_PROXY_FACTORY, SAFE_141_L2_SINGLETON, SAFE_141_FALLBACK_HANDLER];
         bytes[2] memory codes = [bytes(hex"00"), bytes("")];
         for (uint256 i; i < accounts.length; ++i) {
             for (uint256 j; j < codes.length; ++j) {

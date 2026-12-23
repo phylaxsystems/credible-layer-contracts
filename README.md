@@ -298,10 +298,11 @@ test only on purpose, before the first deployment customers rely on. Every predi
 depends on the deployer address, so settle each environment's owner Safe before any customer Safe
 address is whitelisted, and record it with the commit.
 
-Before broadcasting, the script requires a known environment, the safe-deployments v1.4.1 code
-hashes at the factory, SafeL2 singleton and fallback handler, an owner with code whose `getOwners()`
-and `getThreshold()` look like a Safe (0 < threshold <= owners, no zero owner), and an empty target
-address. That owner check is only a sanity check: on every chain, including the first, confirm
+Before broadcasting, the script requires a known environment, the published CreateX runtime code
+hash, the safe-deployments v1.4.1 code hashes at the factory, SafeL2 singleton and fallback handler,
+an owner with code whose `getOwners()` and `getThreshold()` look like a Safe (0 < threshold <=
+owners, no zero owner), and an empty target address. That owner check is only a sanity check:
+on every chain, including the first, confirm
 independently that the owner is the intended Phylax Safe with the intended signers and threshold.
 
 The owner Safe must exist at the same address on every chain. Create it with

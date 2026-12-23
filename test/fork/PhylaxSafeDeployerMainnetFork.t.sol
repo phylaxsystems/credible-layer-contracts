@@ -7,7 +7,7 @@ import {PhylaxSafeDeployerTestBase} from "../utils/PhylaxSafeDeployerTestBase.so
 
 /// @notice Runs the deploy script and one hand-over against the real CreateX and Safe 1.4.1 contracts
 ///         on an Ethereum mainnet fork. Skipped unless `ETHEREUM_EXECUTION_HTTPS_RPC_URL` is set. The
-///         script's preflight checks the three Safe code hashes the unit-test fixtures also use.
+///         script's preflight checks the CreateX and Safe runtime hashes also used by the fixtures.
 contract PhylaxSafeDeployerMainnetForkTest is PhylaxSafeDeployerTestBase {
     function setUp() public {
         string memory rpcUrl = vm.envOr("ETHEREUM_EXECUTION_HTTPS_RPC_URL", string(""));
