@@ -325,10 +325,12 @@ forge script script/DeployPhylaxSafeDeployer.s.sol --rpc-url "$RPC_URL" --accoun
 Run it without `--broadcast` to print the address before deploying. Then, before any configuration
 or whitelisting:
 
-1. Confirm the creation transaction's receipt. If the script stopped with `DeployerAlreadyDeployed`,
-   an instance already exists at `predictDeployer`'s address, deployed by someone else or earlier.
-   Its code and initial owner are the expected ones, but it may have been used, and its current
-   owner may differ (step 2 reads it): read its `SenderUpdated`,
+1. Confirm the creation transaction's receipt. If it reverted, check the address from
+   `predictDeployer` with `cast code --rpc-url "$RPC_URL" "$PHYLAX_SAFE_DEPLOYER"`. Another
+   broadcaster may have deployed the same instance after simulation, in which case CreateX
+   reverts. If the address is empty, investigate the revert before retrying.
+   If there is code there or the script stopped with `DeployerAlreadyDeployed`, check the existing
+   instance's history before continuing to the live ownership checks in step 2. Read its `SenderUpdated`,
    `OwnershipTransferStarted`, `OwnershipTransferred` and `SafeHandedOver` logs since creation, and
    check `isHandedOver(projectId)` for every project you expect to be fresh. A project handed over
    once can never be handed over again by that deployer.
