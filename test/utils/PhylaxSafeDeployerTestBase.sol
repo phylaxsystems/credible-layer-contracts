@@ -8,6 +8,7 @@ import {
     SAFE_141_FALLBACK_HANDLER,
     SAFE_141_L2_SINGLETON,
     SAFE_141_PROXY_FACTORY,
+    SAFE_141_PROXY_INIT_CODE_HASH,
     ISafeProxyFactory
 } from "../../src/PhylaxSafeDeployer.sol";
 
@@ -51,6 +52,13 @@ abstract contract PhylaxSafeDeployerTestBase is Test {
         assertEq(owners.length, 1);
         assertEq(owners[0], expectedOwner);
         assertEq(ISafeOwners(safe).getThreshold(), 1);
+    }
+
+    function _assertCanonicalProxyInitCodeHash() internal view {
+        bytes memory creationCode = ISafeProxyFactory(SAFE_141_PROXY_FACTORY).proxyCreationCode();
+        assertEq(
+            keccak256(bytes.concat(creationCode, abi.encode(SAFE_141_L2_SINGLETON))), SAFE_141_PROXY_INIT_CODE_HASH
+        );
     }
 
     /// @dev A real Safe 1.4.1 owned by `label`'s address, to stand in for the Phylax owner Safe.

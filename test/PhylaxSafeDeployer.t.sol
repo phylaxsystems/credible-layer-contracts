@@ -17,7 +17,7 @@ contract PhylaxSafeDeployerTest is PhylaxSafeDeployerTestBase {
     address internal constant SENTINEL_OWNERS = address(1);
     /// @dev keccak256 of the pinned build's creation code. It moves the CREATE2 address of every
     ///      deployer, so a change here needs a deliberate update, never a path or machine difference.
-    bytes32 internal constant CREATION_CODE_HASH = 0xbb1446eee6e00b2c258e63283596c3a14ca89315d9b9e76c51caf447a4829b6a;
+    bytes32 internal constant CREATION_CODE_HASH = 0x392986a2192ca81234033998436b9889cae155d7c0643cbdd132804e1c425701;
 
     address internal owner = makeAddr("owner");
     address internal platformSender = makeAddr("platformSender");
@@ -53,6 +53,10 @@ contract PhylaxSafeDeployerTest is PhylaxSafeDeployerTestBase {
         assertEq(keccak256(type(PhylaxSafeDeployer).creationCode), CREATION_CODE_HASH);
     }
 
+    function test_ProxyInitCodeHashMatchesCanonicalFactory() public view {
+        _assertCanonicalProxyInitCodeHash();
+    }
+
     function test_StartsWithHandOversPaused() public {
         PhylaxSafeDeployer fresh = new PhylaxSafeDeployer(owner);
 
@@ -64,6 +68,9 @@ contract PhylaxSafeDeployerTest is PhylaxSafeDeployerTestBase {
     }
 
     function test_DeploysSafeAtPredictedAddressOwnedOnlyBySigner() public {
+        vm.expectCall(
+            address(deployer.SAFE_PROXY_FACTORY()), abi.encodeCall(ISafeProxyFactory.proxyCreationCode, ()), 0
+        );
         address predicted = deployer.predictSafe(PROJECT);
         assertEq(predicted.code.length, 0);
 

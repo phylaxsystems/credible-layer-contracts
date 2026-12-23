@@ -14,6 +14,8 @@ bytes32 constant SAFE_141_PROXY_FACTORY_CODE_HASH = 0x50c3cdc4074750a7a974204a71
 bytes32 constant SAFE_141_L2_SINGLETON_CODE_HASH = 0xb1f926978a0f44a2c0ec8fe822418ae969bd8c3f18d61e5103100339894f81ff;
 bytes32 constant SAFE_141_FALLBACK_HANDLER_CODE_HASH =
     0x7c6007a5d711cea8dfd5d91f5940ec29c7f200fe511eb1fc1397b367af3c42f9;
+/// @dev Hash of the canonical factory's proxy creation code followed by abi.encode(SAFE_141_L2_SINGLETON).
+bytes32 constant SAFE_141_PROXY_INIT_CODE_HASH = 0xe298282cefe913ab5d282047161268a8222e4bd4ed106300c547894bbefd31ee;
 
 interface ISafeProxyFactory {
     function createProxyWithNonce(address singleton, bytes memory initializer, uint256 saltNonce)
@@ -102,10 +104,13 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @notice The Safe address for a project. It is known before the customer's signer is.
     function predictSafe(bytes32 projectId) public view returns (address) {
         bytes32 salt = keccak256(abi.encodePacked(keccak256(_initializer()), uint256(projectId)));
-        bytes32 initCodeHash =
-            keccak256(abi.encodePacked(SAFE_PROXY_FACTORY.proxyCreationCode(), uint256(uint160(SAFE_L2_SINGLETON))));
-        return
-            address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), SAFE_PROXY_FACTORY, salt, initCodeHash)))));
+        return address(
+            uint160(
+                uint256(
+                    keccak256(abi.encodePacked(bytes1(0xff), SAFE_PROXY_FACTORY, salt, SAFE_141_PROXY_INIT_CODE_HASH))
+                )
+            )
+        );
     }
 
     /// @notice Creates the project's Safe if needed and makes `signer` its only owner.

@@ -19,6 +19,7 @@ contract PhylaxSafeDeployerMainnetForkTest is PhylaxSafeDeployerTestBase {
     }
 
     function test_ScriptDeploysAndHandsOver() public {
+        _assertCanonicalProxyInitCodeHash();
         DeployPhylaxSafeDeployer script = new DeployPhylaxSafeDeployer();
         address owner = _createOwnerSafe("governor");
         PhylaxSafeDeployer deployer = script.deploy("ethereum-staging", makeAddr("broadcaster"), owner);
