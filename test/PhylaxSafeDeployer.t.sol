@@ -17,7 +17,7 @@ contract PhylaxSafeDeployerTest is PhylaxSafeDeployerTestBase {
     address internal constant SENTINEL_OWNERS = address(1);
     /// @dev keccak256 of the pinned build's creation code. It moves the CREATE2 address of every
     ///      deployer, so a change here needs a deliberate update, never a path or machine difference.
-    bytes32 internal constant CREATION_CODE_HASH = 0x392986a2192ca81234033998436b9889cae155d7c0643cbdd132804e1c425701;
+    bytes32 internal constant CREATION_CODE_HASH = 0xbea371b795bc4e492a1734b193b723eecbdbd6d60de3b24c7d42989055830151;
 
     address internal owner = makeAddr("owner");
     address internal platformSender = makeAddr("platformSender");

@@ -103,14 +103,7 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
 
     /// @notice The Safe address for a project. It is known before the customer's signer is.
     function predictSafe(bytes32 projectId) public view returns (address) {
-        bytes32 salt = keccak256(abi.encodePacked(keccak256(_initializer()), uint256(projectId)));
-        return address(
-            uint160(
-                uint256(
-                    keccak256(abi.encodePacked(bytes1(0xff), SAFE_PROXY_FACTORY, salt, SAFE_141_PROXY_INIT_CODE_HASH))
-                )
-            )
-        );
+        return _predictSafe(projectId, keccak256(_initializer()));
     }
 
     /// @notice Creates the project's Safe if needed and makes `signer` its only owner.
@@ -126,10 +119,11 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
         isHandedOver[projectId] = true;
 
         // Anyone may create this Safe through the factory; it is still owned by this contract.
-        safe = predictSafe(projectId);
+        bytes memory initializer = _initializer();
+        safe = _predictSafe(projectId, keccak256(initializer));
         if (safe.code.length == 0) {
             // forge-lint: disable-next-line(unused-return)
-            SAFE_PROXY_FACTORY.createProxyWithNonce(SAFE_L2_SINGLETON, _initializer(), uint256(projectId));
+            SAFE_PROXY_FACTORY.createProxyWithNonce(SAFE_L2_SINGLETON, initializer, uint256(projectId));
         }
 
         // This contract is the Safe's only owner and the caller, so Safe accepts the pre-validated
@@ -151,6 +145,13 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
 
         // forge-lint: disable-next-line(reentrancy-events)
         emit SafeHandedOver(projectId, safe, signer);
+    }
+
+    function _predictSafe(bytes32 projectId, bytes32 initializerHash) private pure returns (address) {
+        bytes32 salt = keccak256(abi.encodePacked(initializerHash, uint256(projectId)));
+        bytes32 hash =
+            keccak256(abi.encodePacked(bytes1(0xff), SAFE_PROXY_FACTORY, salt, SAFE_141_PROXY_INIT_CODE_HASH));
+        return address(uint160(uint256(hash)));
     }
 
     /// @dev Some wallets return v as 0 or 1; ecrecover needs 27 or 28.
