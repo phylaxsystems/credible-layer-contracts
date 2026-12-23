@@ -58,8 +58,8 @@ interface ISafe {
 ///      keeps every predicted address. Hand-overs start paused: the owner sets `sender` after
 ///      deployment, so the deployer's own address never commits to a sending key. `sender` is the trust root: it chooses the owner of every Safe
 ///      not yet handed over. A claim proves only that the signer holds its key, not that it belongs to
-///      the project. Claims are chain-scoped while Safe addresses are the same on every chain, so a
-///      Safe can get a different owner on each chain. Treat a Safe as the customer's only after a
+///      the project. Safe addresses match across chains that use the same deployer address. Claims
+///      are chain-scoped, so a Safe can get a different owner on each chain. Treat it as the customer's only after a
 ///      `SafeHandedOver(projectId, safe, signer)` log from the configured deployer on that chain.
 contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @notice Canonical Safe 1.4.1 deployments.

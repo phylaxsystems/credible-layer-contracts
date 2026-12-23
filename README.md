@@ -270,8 +270,9 @@ hand-overs with `setSender(address(0))`; this does not recover Safes already han
 accept EOA signatures only: 65-byte `r,s,v` with `v` of 0, 1, 27 or 28, or 64-byte EIP-2098 compact
 signatures; ERC-1271 is unsupported. Claims have no expiry.
 
-Claims are chain-scoped while Safe addresses are the same on every chain, so one Safe address can
-get a different owner on each chain, chosen by that chain's `sender`.
+A project's Safe address matches across chains that use the same deployer address. Claims are
+chain-scoped, so that Safe can have a different owner on each chain, chosen by that chain's
+`sender`.
 
 #### Deployment
 
@@ -281,8 +282,9 @@ deploys it through CreateX CREATE2 with the salt named
 `credible-layer-phylax-safe-deployer-<environment>`, and rejects any other environment name. The salt
 has no permissioned sender and cross-chain redeploy protection off, so the address commits only to
 the environment and the init code: the pinned build of `src/PhylaxSafeDeployer.sol` and the
-constructor `owner`. Environments get distinct addresses, and one environment gets the same address
-on every chain with CreateX, from any broadcasting account. No broadcasting key is a trust root:
+constructor `owner`. Each environment has its own deployer address, so `ethereum-staging` and
+`linea-staging` predict different Safe addresses for the same project. The same environment, build
+and owner give the same address on supported chains, from any broadcasting account. No broadcasting key is a trust root:
 anyone can deploy that instance, and no one can deploy other code or another owner at its address.
 
 The sender is not in the init code. Every deployment starts paused, and the owner Safe enables that
@@ -293,10 +295,10 @@ transfers ownership there, so keep a retired owner Safe under Phylax control.
 
 `foundry.toml` pins the build (Solidity 0.8.36, optimizer off, EVM `cancun`, no metadata hash, so
 the checkout path does not change it), and `test_CreationCodeIsPinned` records its hash. Changing
-the contract's source, its imports or those settings changes every deployer address; update that
-test only on purpose, before the first deployment customers rely on. Every predicted Safe address
-depends on the deployer address, so settle each environment's owner Safe before any customer Safe
-address is whitelisted, and record it with the commit.
+the pinned creation bytecode changes every deployer address; update that test only on purpose,
+before the first deployment customers rely on. Recompute the deployer and Safe addresses if they
+were calculated with an earlier build. Settle each environment's owner Safe before any customer
+Safe address is whitelisted, and record it with the commit.
 
 Before broadcasting, the script requires a known environment, the published CreateX runtime code
 hash, the safe-deployments v1.4.1 code hashes at the factory, SafeL2 singleton and fallback handler,
