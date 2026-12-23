@@ -90,7 +90,8 @@ contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @dev Hand-overs start paused (`sender` is `address(0)`) until the owner calls `setSender`.
     constructor(address initialOwner) Ownable(initialOwner) {}
 
-    /// @notice Replaces the account allowed to hand over Safes.
+    /// @notice Replaces the hand-over sender. A zero sender pauses hand-overs.
+    // forge-lint: disable-next-line(missing-zero-check)
     function setSender(address newSender) external onlyOwner {
         emit SenderUpdated(sender, newSender);
         sender = newSender;
