@@ -359,8 +359,9 @@ or whitelisting:
 
 Before each deployment, run `test/fork/PhylaxSafeDeployerMainnetFork.t.sol` with
 `ETHEREUM_EXECUTION_HTTPS_RPC_URL` set: it runs the script and one hand-over against the real CreateX
-and Safe 1.4.1 contracts on an Ethereum mainnet fork. CI has no RPC, so it skips there. Chains with
-other Safe 1.4.1 addresses (zkSync-style) are unsupported.
+and Safe 1.4.1 contracts on an Ethereum mainnet fork. For Linea and other chains, use the script's
+preflight and the `MCOPY` probe on the target RPC. CI has no RPC, so it skips the fork test. Chains
+with other Safe 1.4.1 addresses (zkSync-style) are unsupported.
 
 To verify the contract on an explorer, use the same compiler settings and constructor argument:
 
