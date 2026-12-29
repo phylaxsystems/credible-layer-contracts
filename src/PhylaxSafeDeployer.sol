@@ -53,13 +53,15 @@ interface ISafe {
 /// @notice Deploys a project's Safe 1.4.1 at an address known in advance and hands it to the
 ///         customer's signer in the same transaction.
 /// @dev A project's Safe address depends only on this contract's address, the canonical Safe 1.4.1
-///      deployments and the project id. Neither `sender` nor the owner is an input, so rotating them
-///      keeps every predicted address. Hand-overs start paused: the owner sets `sender` after
-///      deployment, so the deployer's own address never commits to a sending key. `sender` is the trust root: it chooses the owner of every Safe
-///      not yet handed over. A claim proves only that the signer holds its key, not that it belongs to
-///      the project. Safe addresses match across chains that use the same deployer address. Claims
-///      are chain-scoped, so a Safe can get a different owner on each chain. Treat it as the customer's only after a
-///      `SafeHandedOver(projectId, safe, signer)` log from the configured deployer on that chain.
+///      deployments and the project id. The constructor omits `sender` to keep the deployer address
+///      and every Safe prediction independent of the relayer key. Hand-overs start paused until the
+///      owner sets `sender`. Rotating or pausing the sender and transferring ownership leave all
+///      predictions intact. `sender` is the trust root: it chooses the owner of every Safe not yet
+///      handed over. A claim proves only that the signer holds its key, not that it belongs to the
+///      project. Safe addresses match across chains that use the same deployer address. Claims are
+///      chain-scoped, so a Safe can get a different owner on each chain. Treat the Safe as the
+///      customer's only after a `SafeHandedOver(projectId, safe, signer)` log from the configured
+///      deployer on that chain.
 contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @notice Canonical Safe 1.4.1 deployments.
     ISafeProxyFactory public constant SAFE_PROXY_FACTORY = ISafeProxyFactory(SAFE_141_PROXY_FACTORY);

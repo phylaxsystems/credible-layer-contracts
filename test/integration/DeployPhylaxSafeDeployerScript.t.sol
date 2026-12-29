@@ -11,7 +11,7 @@ import {
 } from "../../src/PhylaxSafeDeployer.sol";
 import {CanonicalCreateX} from "../utils/CanonicalCreateX.sol";
 import {CanonicalSafe141} from "../utils/CanonicalSafe141.sol";
-import {ISafeOwners, PhylaxSafeDeployerTestBase} from "../utils/PhylaxSafeDeployerTestBase.sol";
+import {PhylaxSafeDeployerTestBase} from "../utils/PhylaxSafeDeployerTestBase.sol";
 
 contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
     string internal constant ENVIRONMENT = "ethereum-staging";
@@ -123,39 +123,11 @@ contract DeployPhylaxSafeDeployerScriptTest is PhylaxSafeDeployerTestBase {
         }
     }
 
-    function test_RevertWhen_OwnerIsNotSafe() public {
-        address stopOnly = makeAddr("stopOnly");
-        vm.etch(stopOnly, hex"00");
-        // The singleton's constructor leaves threshold 1 (slot 4) and no owners; the fixture etches runtime only.
-        vm.store(SAFE_141_L2_SINGLETON, bytes32(uint256(4)), bytes32(uint256(1)));
-        assertEq(ISafeOwners(SAFE_141_L2_SINGLETON).getThreshold(), 1);
-        // address(2) is the SHA-256 precompile: no code, but a 32-byte answer to any call.
-        address[5] memory owners =
-            [makeAddr("eoaOwner"), stopOnly, SAFE_141_FALLBACK_HANDLER, SAFE_141_L2_SINGLETON, address(2)];
+    function test_RevertWhen_OwnerHasNoCode() public {
+        address[2] memory owners = [address(0), makeAddr("eoaOwner")];
         for (uint256 i; i < owners.length; ++i) {
-            vm.expectRevert(abi.encodeWithSelector(DeployPhylaxSafeDeployer.OwnerIsNotSafe.selector, owners[i]));
+            vm.expectRevert(abi.encodeWithSelector(DeployPhylaxSafeDeployer.OwnerHasNoCode.selector, owners[i]));
             script.deploy(ENVIRONMENT, broadcaster, owners[i]);
-        }
-    }
-
-    function test_RevertWhen_OwnerAnswersWithImpossibleOwners() public {
-        address fake = makeAddr("fakeSafe");
-        vm.etch(fake, hex"00");
-        vm.mockCall(fake, abi.encodeCall(ISafeOwners.getThreshold, ()), abi.encode(uint256(1)));
-        address[] memory zeroOwner = new address[](1);
-        address[] memory sentinelOwner = new address[](1);
-        sentinelOwner[0] = address(1);
-        bytes[5] memory replies = [
-            abi.encode(zeroOwner),
-            abi.encode(sentinelOwner),
-            abi.encode(uint256(32), uint256(1)), // truncated: count 1, no element
-            abi.encode(uint256(64), uint256(1), makeAddr("x")), // wrong offset
-            abi.encode(uint256(32), uint256(1), type(uint256).max) // dirty address
-        ];
-        for (uint256 i; i < replies.length; ++i) {
-            vm.mockCall(fake, abi.encodeCall(ISafeOwners.getOwners, ()), replies[i]);
-            vm.expectRevert(abi.encodeWithSelector(DeployPhylaxSafeDeployer.OwnerIsNotSafe.selector, fake));
-            script.deploy(ENVIRONMENT, broadcaster, fake);
         }
     }
 
