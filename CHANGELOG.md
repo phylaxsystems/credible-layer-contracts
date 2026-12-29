@@ -14,9 +14,9 @@
   Each of `ethereum-staging`, `ethereum-production`, `linea-staging` and `linea-production` gets its
   own deployer address from an environment-specific salt; the address also commits to the pinned,
   path-independent build and the owner. Deployers start with hand-overs paused until the owner sets
-  the sender. The script checks the environment, the owner Safe and the canonical Safe 1.4.1 code
-  hashes before broadcasting. `renounceOwnership` is disabled, and claim signatures with v of 0 or 1
-  are accepted.
+  the sender. Before broadcasting, the script checks the environment, that the owner is a nonzero
+  address with code, and the canonical Safe 1.4.1 code hashes. The operator must supply the intended
+  Phylax-owned Safe. `renounceOwnership` is disabled, and claim signatures with v of 0 or 1 are accepted.
 
 
 ## 0.4.0

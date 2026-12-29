@@ -258,7 +258,7 @@ signer is, and in the same transaction makes that signer the Safe's only owner w
   at most once per deployer (`isHandedOver`); a second call reverts with `SafeAlreadyHandedOver`,
   even if the customer later makes the deployer a Safe owner again.
 - The deployer starts with hand-overs paused (`sender` is `address(0)`). The owner (`Ownable2Step`)
-  sets and replaces `sender` with `setSender`. Neither the owner nor `sender` changes any address.
+  sets and replaces `sender` with `setSender`. Transferring ownership or changing `sender` moves no address.
   Setting `sender` to `address(0)` pauses hand-overs again. `renounceOwnership` always reverts, so
   the sender can always be rotated or paused.
 
@@ -291,10 +291,9 @@ a different CREATE2 address.
 The constructor omits `sender` so the deployer address and every predicted Safe address are
 independent of the relayer key. Rotating or pausing the key moves no address. Every deployment starts
 paused, and the owner Safe enables that chain's sender with `setSender` after verifying the deployment.
-A sender retired on one chain therefore never regains power on a chain deployed later. The owner is
-in the init code: an owner
-Safe retired on one chain is still the owner wherever the deployer is deployed later, until it
-transfers ownership there, so keep a retired owner Safe under Phylax control.
+A sender retired on one chain therefore never regains power on a chain deployed later. The initial
+owner is in the init code. A Safe retired on one chain still owns any later deployment using the
+same init code until it transfers ownership there, so keep that Safe under Phylax control.
 
 `foundry.toml` pins the build (Solidity 0.8.36, optimizer off, EVM `cancun`, no metadata hash, so
 the checkout path does not change it), and `test_CreationCodeIsPinned` records its hash. Changing

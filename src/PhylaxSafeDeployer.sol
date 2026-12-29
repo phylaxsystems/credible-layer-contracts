@@ -59,8 +59,9 @@ interface ISafe {
 ///      predictions intact. `sender` is the trust root: it chooses the owner of every Safe not yet
 ///      handed over. A claim proves only that the signer holds its key, not that it belongs to the
 ///      project. Safe addresses match across chains that use the same deployer address. Claims are
-///      chain-scoped, so a Safe can get a different owner on each chain. Treat it as the customer's only after a
-///      `SafeHandedOver(projectId, safe, signer)` log from the configured deployer on that chain.
+///      chain-scoped, so a Safe can get a different owner on each chain. Treat the Safe as the
+///      customer's only after a `SafeHandedOver(projectId, safe, signer)` log from the configured
+///      deployer on that chain.
 contract PhylaxSafeDeployer is Ownable2Step, EIP712 {
     /// @notice Canonical Safe 1.4.1 deployments.
     ISafeProxyFactory public constant SAFE_PROXY_FACTORY = ISafeProxyFactory(SAFE_141_PROXY_FACTORY);
