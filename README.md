@@ -284,12 +284,15 @@ has no permissioned sender and cross-chain redeploy protection off, so the addre
 the environment and the init code: the pinned build of `src/PhylaxSafeDeployer.sol` and the
 constructor `owner`. Each environment has its own deployer address, so `ethereum-staging` and
 `linea-staging` predict different Safe addresses for the same project. The same environment, build
-and owner give the same address on supported chains, from any broadcasting account. No broadcasting key is a trust root:
-anyone can deploy that instance, and no one can deploy other code or another owner at its address.
+and owner give the same address on supported chains, from any broadcasting account. Anyone can
+broadcast that deployment. Different init code, including different constructor arguments, gives
+a different CREATE2 address.
 
-The sender is not in the init code. Every deployment starts paused, and the owner Safe enables that
-chain's sender with `setSender` after verifying the deployment. A sender retired on one chain
-therefore never regains power on a chain deployed later. The owner is in the init code: an owner
+The constructor omits `sender` so the deployer address and every predicted Safe address are
+independent of the relayer key. Rotating or pausing the key moves no address. Every deployment starts
+paused, and the owner Safe enables that chain's sender with `setSender` after verifying the deployment.
+A sender retired on one chain therefore never regains power on a chain deployed later. The owner is
+in the init code: an owner
 Safe retired on one chain is still the owner wherever the deployer is deployed later, until it
 transfers ownership there, so keep a retired owner Safe under Phylax control.
 
@@ -302,10 +305,9 @@ Safe address is whitelisted, and record it with the commit.
 
 Before broadcasting, the script requires a known environment, the published CreateX runtime code
 hash, the safe-deployments v1.4.1 code hashes at the factory, SafeL2 singleton and fallback handler,
-and an empty target address. The owner must have code and return a well-formed `getOwners()` list
-with no zero or sentinel addresses and a `getThreshold()` between one and the owner count. On
-every chain, independently confirm that this is the intended Phylax Safe with the intended
-signers and threshold.
+and an empty target address. For the owner, the script checks only that its address is nonzero and
+has code. The operator must supply the intended Phylax-owned Safe and verify its signers and
+threshold on every chain.
 
 The owner Safe must exist at the same address on every chain. Create it with
 `createProxyWithNonce`, not `createChainSpecificProxyWithNonce` (whose address includes the chain
